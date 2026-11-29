@@ -543,6 +543,21 @@ function waitPrompt(env, g) {
   return tts('המתיני לשאלה הבאה');
 }
 
+// תקלה רגעית בשרת (למשל עומס במסד הנתונים) לא מנתקת את השיחה:
+// מנסים שוב פעם אחת, ואם עדיין לא – ממשיכים להמתין להקשה, והפנייה הבאה כבר תעבוד כרגיל
+async function yemotSafe(env, params) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      return await handleYemot(env, params);
+    } catch (e) {
+      console.error('yemot', i, e);
+      if (i === 0) await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  if (params.hangup === 'yes') return '';
+  return readCmd([tts('רגע אחד')], 'vretry');
+}
+
 export async function handleYemot(env, params) {
   if (params.hangup === 'yes') {
     const id = params.ApiCallId || params.ApiYFCallId;
@@ -663,7 +678,7 @@ export default {
       if (path === '/yemot' || path.startsWith('/yemot/')) {
         const params = await yemotParams(req);
         if (env.YEMOT_KEY && params.key !== env.YEMOT_KEY) return text(msgCmd([tts('אין הרשאה')]) + '&' + HANGUP);
-        return text(await handleYemot(env, params));
+        return text(await yemotSafe(env, params));
       }
 
       // --- כניסת מארחת ---
