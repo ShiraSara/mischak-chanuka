@@ -16,6 +16,7 @@ const maxPlayersOf = (c) => Math.min(HARD_MAX_PLAYERS, Math.max(2, Number(c?.max
 const CONNECTED_MS = 60 * 1000;
 const MAX_EXTRA = 5; // תשובות נוספות לשאלת שמות
 const READ_SEC = 30;
+const ALL_VOTED_WAIT_MS = 5000; // אחרי שכולן הצביעו – עוד 5 שניות עד התוצאות
 const REVEAL_MS = 2400; // זמן אנימציית הווילון – הטיימר מתחיל אחריו
 const TOPIC_REVEAL_MS = 1600; // תוספת כשמוצג מסך "נושא חדש"
 // זמן עד שהשאלה נחשפת (ארוך יותר כשמתחיל נושא חדש)
@@ -200,7 +201,7 @@ async function setPhase(env, g, fields) {
 }
 
 async function votesFor(env, gameId, qIndex) {
-  const { results } = await env.DB.prepare('SELECT num, choice FROM votes WHERE game_id = ? AND q_index = ?')
+  const { results } = await env.DB.prepare('SELECT num, choice, at FROM votes WHERE game_id = ? AND q_index = ?')
     .bind(gameId, qIndex)
     .all();
   return results;
@@ -220,7 +221,12 @@ async function gameState(env, g) {
   const auto = !!g.settings.autoPlay;
   // כשהטיימר נגמר – תמיד עוברים לתוצאות. "כולן הצביעו" – רק במשחק אוטומטי / חשיפה אוטומטית.
   if (g.phase === 'question' && !g.paused_at) {
-    const allVoted = (g.settings.autoReveal || auto) && players.length > 0 && votes.length >= players.length;
+    // כולן הצביעו (מי שמחוברת או שכבר הצביעה) – מחכים עוד ALL_VOTED_WAIT_MS ורק אז תוצאות, שלא יקפוץ מהר מדי
+    const voters = new Set(votes.map((v) => v.num));
+    const expected = players.filter((p) => voters.has(p.num) || (p.last_seen && now() - p.last_seen < CONNECTED_MS)).length;
+    const lastVote = votes.reduce((m, v) => Math.max(m, v.at || 0), 0);
+    const allVoted =
+      (g.settings.autoReveal || auto) && votes.length > 0 && votes.length >= expected && now() - lastVote > ALL_VOTED_WAIT_MS;
     const timeUp = qTimer(g) > 0 && now() - g.q_started_at > qTimer(g) * 1000 + 1500;
     if ((allVoted || timeUp) && (await claimPhase(env, g))) {
       await setPhase(env, g, { phase: 'results' });
@@ -367,8 +373,8 @@ const qResults = (g, i = g.q_index) => g.questions[i]?.resultsSec ?? (Number(g.s
 
 // כמה זמן להשאיר תוצאות / טבלת מובילות במצב אוטומטי
 function autoHoldMs(g) {
-  const sec = g.phase === 'board' ? Number(g.settings.resultsSec) || 8 : qResults(g);
-  return (g.phase === 'board' ? sec + 6 : sec) * 1000;
+  if (g.phase === 'board') return (Number(g.settings.boardSec) || 12) * 1000;
+  return qResults(g) * 1000;
 }
 
 // "תופס" את המעבר האוטומטי כדי שרק מסך אחד יבצע אותו (אם כמה מסכים פתוחים)
@@ -397,6 +403,7 @@ function cleanSettings(s, base = {}) {
     boardEvery: Math.max(0, Math.min(20, Number(v.boardEvery) || 0)),
     autoPlay: !!v.autoPlay,
     resultsSec: Math.max(3, Math.min(60, Number(v.resultsSec) || 5)),
+    boardSec: Math.max(5, Math.min(60, Number(v.boardSec) || 12)), // כמה זמן טבלת המובילות על המסך
     title: String(v.title || '').trim().slice(0, 60), // שם המשחק (לא חובה)
     profiles: v.profiles !== false, // "מי את בעצם?" בסוף המשחק
   };

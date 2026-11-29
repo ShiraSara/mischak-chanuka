@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AudioSettings from '../pages/AudioSettings.jsx';
 import ThemePicker from '../lib/ThemePicker.jsx';
+import { Q_TIMERS, REC_TIMER, BOARD_SECS } from '../pages/SettingsPanel.jsx';
 
 const HOLDS = [5, 8, 12, 20];
 const BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
@@ -64,6 +65,11 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
 
         <h3 className="drawer-sec">🎮 המשחק</h3>
         <div className="su-set">
+          {row(
+            '⏳ זמן לכל שאלה',
+            `כמה זמן השאלה מוצגת להצבעה · מומלץ ${REC_TIMER} שנ׳`,
+            <Chips value={s.timerSec} options={Q_TIMERS.map((t) => [t, `${t}${t === REC_TIMER ? ' ⭐' : ''}`])} onChange={(v) => set({ timerSec: v })} />
+          )}
           {row('⏩ משחק אוטומטי', 'תוצאות כשהזמן נגמר, ומעבר לבד לשאלה הבאה', <Switch checked={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />)}
           {s.autoPlay &&
             row(
@@ -72,6 +78,8 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
               <Chips value={s.resultsSec} options={HOLDS.map((t) => [t, `${t} שנ׳`])} onChange={(v) => set({ resultsSec: v })} />
             )}
           {row('🏆 טבלת מובילות', '', <Chips value={s.boardEvery} options={BOARDS} onChange={(v) => set({ boardEvery: v })} />)}
+          {s.boardEvery > 0 &&
+            row('⏱ זמן הצגת הטבלה', '', <Chips value={s.boardSec || 12} options={BOARD_SECS.map((t) => [t, `${t} שנ׳`])} onChange={(v) => set({ boardSec: v })} />)}
           {row('🙋‍♀️ מותר להצביע לעצמך', '', <Switch checked={s.allowSelfVote} onChange={(v) => set({ allowSelfVote: v })} />)}
           {row('✨ "מה למדתי עלייך?" בסוף', 'כרטיס אישי לכל משתתפת', <Switch checked={s.profiles !== false} onChange={(v) => set({ profiles: v })} />)}
           {row('✅ להראות מי כבר הצביעה', '', <Switch checked={s.showVoters} onChange={(v) => set({ showVoters: v })} />)}

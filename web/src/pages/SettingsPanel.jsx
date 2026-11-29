@@ -1,7 +1,10 @@
-export const DEFAULT_SETTINGS = { timerSec: 10, shuffle: false, allowSelfVote: true, autoReveal: false, showVoters: true, boardEvery: 8, autoPlay: true, resultsSec: 5, title: '', profiles: true };
+export const DEFAULT_SETTINGS = { timerSec: 20, shuffle: false, allowSelfVote: true, autoReveal: false, showVoters: true, boardEvery: 8, autoPlay: true, resultsSec: 5, boardSec: 12, title: '', profiles: true };
 
 const BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
 const HOLDS = [5, 8, 12, 20];
+export const Q_TIMERS = [10, 15, 20, 30, 45, 60];
+export const REC_TIMER = 20; // זמן מומלץ לשאלה
+export const BOARD_SECS = [8, 12, 20, 30];
 
 import ThemePicker from '../lib/ThemePicker.jsx';
 import AudioSettings from './AudioSettings.jsx';
@@ -57,6 +60,19 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
         </div>
         <div className="su-set-row">
           <div>
+            <b>⏳ זמן לכל שאלה</b>
+            <small>כמה זמן השאלה והתשובות מוצגות כדי שכולן יספיקו להקיש. מומלץ {REC_TIMER} שניות. (שאלה שהגדרת לה זמן משלה – נשארת עם הזמן שלה)</small>
+          </div>
+          <div className="su-timer">
+            {Q_TIMERS.map((t) => (
+              <button key={t} className={`${Number(settings.timerSec) === t ? 'on' : ''} ${t === REC_TIMER ? 'rec' : ''}`} onClick={() => set('timerSec', t)}>
+                {t} שנ׳{t === REC_TIMER ? ' ⭐' : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="su-set-row">
+          <div>
             <b>🏆 טבלת מובילות</b>
             <small>ניקוד למי שמצביעה כמו הרוב ובונוס למהירות – ומדי כמה שאלות מציגים מי מובילה ומי הכי מהירה</small>
           </div>
@@ -68,6 +84,21 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
             ))}
           </div>
         </div>
+        {Number(settings.boardEvery) > 0 && (
+          <div className="su-set-row">
+            <div>
+              <b>⏱ כמה זמן להציג את טבלת המובילות</b>
+              <small>במשחק אוטומטי – אחרי הזמן הזה ממשיכים לשאלה הבאה</small>
+            </div>
+            <div className="su-timer">
+              {BOARD_SECS.map((t) => (
+                <button key={t} className={Number(settings.boardSec || 12) === t ? 'on' : ''} onClick={() => set('boardSec', t)}>
+                  {t} שנ׳
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <AudioSettings />
         <div className="su-set-row">
           <div>

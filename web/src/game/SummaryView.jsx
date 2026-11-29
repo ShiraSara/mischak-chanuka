@@ -5,23 +5,28 @@ import { playSound } from '../lib/sound.js';
 import { printSummary } from '../lib/summaryPdf.js';
 import { api } from '../lib/api.js';
 
-const TO_PROFILES_SEC = 10; // כמה שניות המנצחת על המסך לפני "מה למדתי עלייך?"
+const TO_PROFILES_SEC = 12; // כמה שניות המנצחת על המסך לפני "מה למדתי עלייך?" (או לפני מסך התודה)
+export const THANKS_TEXT = 'תודה ששיחקתם איתנו! מקווים שנהניתם, נתראה במשחק הבא!';
 
 // סוף המשחק: מסך ניצחון חגיגי, סיכום PDF, ואחרי כמה שניות – מעבר לבד לכרטיסים האישיים
 export default function SummaryView({ state, soundOn }) {
   const profilesOn = state.game.settings.profiles !== false;
-  const [stage, setStage] = useState('winner'); // winner | profiles
+  const [stage, setStage] = useState('winner'); // winner | profiles | thanks
   const [seen, setSeen] = useState(false); // כבר ראו את הכרטיסים – לא עוברים שוב לבד
   const [left, setLeft] = useState(TO_PROFILES_SEC);
 
   useEffect(() => {
-    if (stage === 'winner' && soundOn) playSound('fanfare');
+    if (stage === 'winner' && soundOn) {
+      playSound('fanfare');
+      playSound('applause');
+    }
+    if (stage === 'thanks' && soundOn) playSound('applause-short');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
   useEffect(() => {
-    if (stage !== 'winner' || !profilesOn || seen) return;
-    if (left <= 0) return setStage('profiles');
+    if (stage !== 'winner' || seen) return;
+    if (left <= 0) return setStage(profilesOn ? 'profiles' : 'thanks');
     const t = setTimeout(() => setLeft((x) => x - 1), 1000);
     return () => clearTimeout(t);
   }, [stage, left, profilesOn, seen]);
@@ -44,7 +49,34 @@ export default function SummaryView({ state, soundOn }) {
           setSeen(true);
           setStage('winner');
         }}
+        onDone={() => {
+          setSeen(true);
+          setStage('thanks');
+        }}
       />
+    );
+
+  if (stage === 'thanks')
+    return (
+      <div className="end-wrap thanks-stage">
+        <Confetti full />
+        <div className="thanks-heart">💖</div>
+        <div className="thanks-text">{THANKS_TEXT}</div>
+        {state.game.settings.title && <div className="end-kicker">{state.game.settings.title}</div>}
+        <div className="end-actions">
+          <button className="btn ghost" onClick={() => setStage('winner')}>
+            🏆 חזרה למנצחות
+          </button>
+          {profilesOn && (
+            <button className="btn ghost" onClick={() => setStage('profiles')}>
+              ✨ שוב: מה למדתי עלייך?
+            </button>
+          )}
+          <button className="btn gold" onClick={pdf}>
+            📄 סיכום המשחק (PDF)
+          </button>
+        </div>
+      </div>
     );
 
   const ranking = state.scores?.ranking || [];
@@ -56,14 +88,17 @@ export default function SummaryView({ state, soundOn }) {
   return (
     <div className="end-wrap win-stage">
       <Confetti full />
-      <div className="end-kicker">🎊 סוף המשחק{state.game.settings.title ? ` · ${state.game.settings.title}` : ''}</div>
+      {state.game.settings.title && <div className="end-kicker">🎊 {state.game.settings.title}</div>}
 
       {winners.length ? (
         <div className="win-hero">
           <div className="win-rays" />
-          <div className="win-trophy">🏆</div>
           <div className="win-kicker">{winners.length > 1 ? '🎉 תיקו! והמנצחות הן… 🎉' : '🎉 והמנצחת היא… 🎉'}</div>
-          <div className={`win-name ${winners.length > 1 ? 'many' : ''}`}>{winners.map((w) => w.name).join(' & ')}</div>
+          <div className="win-row">
+            <div className="win-trophy">🏆</div>
+            <div className={`win-name ${winners.length > 1 ? 'many' : ''}`}>{winners.map((w) => w.name).join(' & ')}</div>
+            <div className="win-trophy flip">🏆</div>
+          </div>
           <div className="win-pts">{topPts} נקודות</div>
         </div>
       ) : (
@@ -77,11 +112,23 @@ export default function SummaryView({ state, soundOn }) {
       {(next.length > 0 || fastest) && (
         <div className="end-more">
           {next.map((p) => (
-            <span key={p.num} className="end-pill">
-              {p.points === next[0].points ? '🥈' : '🥉'} {p.name} · {p.points}
-            </span>
+            <div key={p.num} className="end-card">
+              <span className="m">{p.points === next[0].points ? '🥈' : '🥉'}</span>
+              <span>
+                <b>{p.name}</b>
+                <small>{p.points} נקודות</small>
+              </span>
+            </div>
           ))}
-          {fastest && <span className="end-pill fast">⚡ הכי מהירה: {fastest.name}</span>}
+          {fastest && (
+            <div className="end-card fast">
+              <span className="m">⚡</span>
+              <span>
+                <b>{fastest.name}</b>
+                <small>הכי מהירה</small>
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -94,8 +141,8 @@ export default function SummaryView({ state, soundOn }) {
             ✨ אז מה למדתי עלייך?
           </button>
         )}
+        {!seen && <span className="end-next">ממשיכות בעוד {left}…</span>}
       </div>
-      {profilesOn && !seen && <div className="end-next">ממשיכות בעוד {left}…</div>}
     </div>
   );
 }

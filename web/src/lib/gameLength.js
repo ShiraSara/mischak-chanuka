@@ -9,7 +9,7 @@ export function secForQuestion(q, settings) {
 
 export function boardsSec(count, settings) {
   const every = Number(settings.boardEvery) || 0;
-  return every ? Math.floor(count / every) * ((Number(settings.resultsSec) || 5) + 6 + TRANSITION_SEC) : 0;
+  return every ? Math.floor(count / every) * ((Number(settings.boardSec) || 12) + TRANSITION_SEC) : 0;
 }
 
 export function estimateMinutes(list, settings) {
@@ -21,7 +21,7 @@ export function estimateMinutes(list, settings) {
 export function countForMinutes(minutes, settings) {
   const per = secForQuestion({}, settings);
   const every = Number(settings.boardEvery) || 0;
-  const perWithBoards = per + (every ? ((Number(settings.resultsSec) || 5) + 6 + TRANSITION_SEC) / every : 0);
+  const perWithBoards = per + (every ? ((Number(settings.boardSec) || 12) + TRANSITION_SEC) / every : 0);
   return { count: Math.max(1, Math.round((minutes * 60) / perWithBoards)), perSec: Math.round(perWithBoards) };
 }
 

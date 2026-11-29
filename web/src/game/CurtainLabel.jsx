@@ -1,8 +1,31 @@
 import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
+import { useEffect, useState } from 'react';
+import { playSound } from '../lib/sound.js';
+
+export const COUNTDOWN_FROM = 3;
+// ספירה לאחור לפני מסך המנצחות: "ועכשיו – למנצחות!" ואז 3, 2, 1
+function WinnersCountdown({ soundOn }) {
+  const [n, setN] = useState(COUNTDOWN_FROM + 1); // הצעד הראשון – רק הכותרת
+  useEffect(() => {
+    if (soundOn) playSound(n > COUNTDOWN_FROM ? 'drumroll' : n > 0 ? 'drum' : 'fanfare');
+    if (n <= 0) return;
+    const t = setTimeout(() => setN(n - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  return (
+    <div className="cd-wrap">
+      <div className="cd-title">🥁 ועכשיו – למנצחות!</div>
+      <div className="cd-num" key={n}>
+        {n > COUNTDOWN_FROM ? '🏆' : n > 0 ? n : '🎉'}
+      </div>
+    </div>
+  );
+}
 
 // מה שמופיע על ה"דלתות" כשהן סגורות
-export default function CurtainLabel({ label, state, onStart }) {
+export default function CurtainLabel({ label, state, onStart, soundOn }) {
   if (!label) return null;
   if (label.kind === 'lobby' && state) {
     const g = state.game;
@@ -61,12 +84,6 @@ export default function CurtainLabel({ label, state, onStart }) {
         <div className="k" style={{ marginTop: 6, fontSize: '2.2rem', fontWeight: 900 }}>טבלת המובילות</div>
       </div>
     );
-  if (label.kind === 'ended')
-    return (
-      <div className="q-sticker">
-        <div className="marquee">🎊 סוף המשחק</div>
-        <div className="k" style={{ marginTop: 10 }}>ועכשיו... המנצחת!</div>
-      </div>
-    );
+  if (label.kind === 'ended') return <WinnersCountdown soundOn={soundOn} />;
   return null;
 }

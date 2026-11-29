@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { playSound } from '../lib/sound.js';
-import CurtainLabel from './CurtainLabel.jsx';
+import CurtainLabel, { COUNTDOWN_FROM } from './CurtainLabel.jsx';
 import QuestionView from './QuestionView.jsx';
 import ResultsView from './ResultsView.jsx';
 import SummaryView from './SummaryView.jsx';
@@ -16,6 +16,7 @@ import { stopAll } from '../lib/narrator.js';
 const CURTAIN_MS = 1100; // משך סגירת הווילון
 const HOLD_MS = 1300; // כמה זמן הווילון נשאר סגור עם "שאלה N"
 const TOPIC_EXTRA_MS = 1600; // עוד זמן כשמתחיל נושא חדש
+const COUNTDOWN_MS = (COUNTDOWN_FROM + 1) * 1000 + 300; // ספירה לאחור לפני המנצחות
 
 // כל שאלה היא "סצנה". בין סצנות הווילון נסגר ונפתח.
 const sceneOf = (s) => {
@@ -131,7 +132,7 @@ export default function Game({ gameId, me, onExit }) {
     timerRef.current = setTimeout(() => {
       setShownScene(scene);
       setCurtain({ closed: false, label });
-    }, (wasClosed ? 0 : CURTAIN_MS) + HOLD_MS + (label.topic ? TOPIC_EXTRA_MS : 0));
+    }, (wasClosed ? 0 : CURTAIN_MS) + (label.kind === 'ended' ? COUNTDOWN_MS : HOLD_MS) + (label.topic ? TOPIC_EXTRA_MS : 0));
   }, [state]);
 
   if (state && sceneOf(state) === shownScene) snapRef.current = state;
@@ -233,6 +234,19 @@ export default function Game({ gameId, me, onExit }) {
           </button>
         )}
         {state?.game.pausedAt && state.game.phase !== 'question' && <div className="paused-banner">⏸ המשחק בהפסקה</div>}
+        {/* מונה ברור למעלה, מחוץ לריבוע: כמה הצביעו / כמה מחוברות */}
+        {view && state && ['question', 'results', 'board'].includes(view.game.phase) && (
+          <div className="top-count">
+            {view.game.phase === 'question' && (
+              <span className="tc voted">
+                ✅ הצביעו <b>{view.votesCount}/{view.players.length}</b>
+              </span>
+            )}
+            <span className="tc conn">
+              📞 מחוברות <b>{state.players.filter((p) => p.connected).length}/{state.players.length}</b>
+            </span>
+          </div>
+        )}
         {/* חיווי התקדמות בצד המסך: שאלה N מתוך M */}
         {view && ['question', 'results', 'board'].includes(view.game.phase) && (
           <div className="side-progress" aria-label={`שאלה ${view.game.qIndex + 1} מתוך ${view.game.total}`}>
@@ -248,7 +262,7 @@ export default function Game({ gameId, me, onExit }) {
         <div className="curtain right" />
         <div className="valance" />
         <div className="curtain-label">
-          <CurtainLabel label={curtain.label} state={state} onStart={state?.game.phase === 'lobby' ? () => act('start') : null} />
+          <CurtainLabel label={curtain.label} state={state} soundOn={soundOn} onStart={state?.game.phase === 'lobby' ? () => act('start') : null} />
         </div>
         {/* מספר הטלפון להתחברות: בפתיחה – בתחתית; בזמן המשחק – קטן בפינה. כשכולן מחוברות – נעלם (וחוזר אם מישהי התנתקה) */}
         {!allConnected && (

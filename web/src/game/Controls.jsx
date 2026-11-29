@@ -40,7 +40,7 @@ export default function Controls({ game, soundOn, audio, onAction, clockOffset }
     main = [
       B('reveal', 'הצגת התוצאות', 'primary big'),
       game.qIndex > 0 && B('prev', '→ שאלה קודמת'),
-      B('next', 'דילוג'),
+      B('next', 'שאלה הבאה ←'),
       B('end', 'סיום המשחק', 'danger'),
     ];
   else if (game.phase === 'results')

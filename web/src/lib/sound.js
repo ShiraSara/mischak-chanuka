@@ -57,6 +57,38 @@ export function playSound(kind) {
       note(104, 0, 0.95, 'sawtooth', 0.18);
       note(196, 0, 0.95, 'square', 0.06);
     }
+    // מחיאות כפיים: הרבה "כפיים" קצרות של רעש מסונן, בצפיפות שעולה ויורדת
+    if (kind === 'applause' || kind === 'applause-short') {
+      const len = kind === 'applause' ? 4.2 : 2.2;
+      const n = Math.floor(len * 70);
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      for (let i = 0; i < n; i++) {
+        const at = Math.random() * len;
+        const env = Math.min(1, at / 0.35) * Math.min(1, (len - at) / 1.2); // עלייה מהירה, דעיכה רכה
+        if (Math.random() > env) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = 0.7 + Math.random() * 0.7;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 900 + Math.random() * 1800;
+        f.Q.value = 0.9;
+        const g = ctx.createGain();
+        g.gain.value = 0.18 + Math.random() * 0.22;
+        src.connect(f).connect(g).connect(dest());
+        src.start(t + at);
+      }
+    }
+    // תיפוף לפני הכרזת המנצחות + "בום" בסוף כל ספרה
+    if (kind === 'drum') {
+      note(110, 0, 0.35, 'triangle', 0.35);
+      note(55, 0, 0.45, 'sine', 0.4);
+    }
+    if (kind === 'drumroll') {
+      for (let i = 0; i < 22; i++) note(150 + (i % 2) * 12, i * 0.045, 0.05, 'triangle', 0.08 + i * 0.006);
+    }
     if (kind === 'fanfare') [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.12, i === 3 ? 0.6 : 0.18, 'triangle', 0.15));
   } catch {
     /* דפדפן בלי תמיכה בקול */

@@ -7,7 +7,10 @@ import { playSound } from '../lib/sound.js';
 export default function BoardView({ state, soundOn }) {
   const g = state.game;
   useEffect(() => {
-    if (soundOn) playSound('fanfare');
+    if (soundOn) {
+      playSound('fanfare');
+      setTimeout(() => playSound('applause-short'), 500);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -16,7 +19,7 @@ export default function BoardView({ state, soundOn }) {
         אחרי {g.qIndex + 1} שאלות מתוך {g.total}
       </div>
       <div className="q-title">🏆 טבלת המובילות</div>
-      <Podium scores={state.scores} />
+      <Podium scores={state.scores} big />
       <p className="score-note">100 נקודות למי שהצביעה כמו הרוב · עד 50 נקודות בונוס על מהירות</p>
       <Confetti />
     </>

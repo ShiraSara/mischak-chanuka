@@ -1,5 +1,5 @@
 // פודיום לשלוש הראשונות + המהירה ביותר + שאר הדירוג
-export default function Podium({ scores, compact = false }) {
+export default function Podium({ scores, compact = false, big = false }) {
   if (!scores) return null;
   const { ranking, fastest } = scores;
   const top = ranking.slice(0, 3);
@@ -10,7 +10,7 @@ export default function Podium({ scores, compact = false }) {
   const medal = ['🥇', '🥈', '🥉'];
 
   return (
-    <div className={`podium-wrap ${compact ? 'compact' : ''}`}>
+    <div className={`podium-wrap ${compact ? 'compact' : ''} ${big ? 'big' : ''}`}>
       <div className="podium">
         {order.map((p) => (
           <div key={p.num} className={`pod pod-${place(p)}`}>
@@ -35,7 +35,7 @@ export default function Podium({ scores, compact = false }) {
           </div>
         )}
         {rest.length > 0 && (
-          <ol className="rank-list" start={4}>
+          <ol className={`rank-list ${rest.length > 6 ? 'cols' : ''}`} start={4}>
             {rest.map((p) => (
               <li key={p.num}>
                 <span>{p.name}</span>

@@ -765,3 +765,113 @@ input[type=range] { accent-color: var(--c1); }
 .dr-add { display: flex; gap: 6px; margin-top: 4px; }
 .dr-add input { flex: 1; min-width: 0; padding: 6px 10px !important; }
 .dr-note { font-size: .85rem; margin: 4px 0 0; }
+
+/* ===== עדכון 11/2026: מונים ברורים, מנצחת גדולה, מסכי סיום גדולים ===== */
+/* מונה מחוץ לריבוע – בצד שמאל למעלה, מספרים גדולים וברורים */
+.top-count {
+  position: absolute; z-index: 9; left: max(10px, calc(3.5vw - 34px)); top: 64px;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.top-count .tc {
+  display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 8px 8px 6px;
+  background: var(--surface); color: var(--text); border: 2.5px solid var(--edge); border-radius: 18px; box-shadow: 4px 4px 0 var(--shadow);
+  font-size: .8rem; font-weight: 800; line-height: 1.2; text-align: center;
+}
+.top-count .tc b { font-family: var(--font-head); font-size: 1.75rem; font-weight: 900; line-height: 1.1; color: var(--c1); direction: ltr; }
+.top-count .tc.voted b { color: var(--ok, #1a9b5b); }
+@media (max-width: 1100px) { .top-count { flex-direction: row; top: 50px; } }
+/* בצ'יפים של מי הצביעה: מי שלא מחוברת – אפורה ושקופה */
+.chip.off { opacity: .32; border-style: dashed; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* תוצאות: שם המנצחת גדול במיוחד */
+.winner-banner { margin: 6px 0 26px; }
+.winner-sticker { padding: 14px 44px; gap: 18px; border-width: 4px; border-radius: 28px; box-shadow: 10px 10px 0 var(--c1); }
+.winner-sticker .crown { font-size: 4.6rem; }
+.winner-sticker .wname { font-size: 7rem; line-height: 1.05; }
+.winner-sticker.tie .wname { font-size: 3.6rem; }
+.bar-row { grid-template-columns: 200px 1fr 56px; font-size: 1.5rem; }
+
+/* טבלת המובילות: פודיום גדול, שאר הדירוג צפוף */
+.podium-wrap.big { grid-template-columns: 1.65fr 1fr; gap: 28px; }
+.podium-wrap.big .podium { min-height: 430px; gap: 18px; }
+.podium-wrap.big .pod { max-width: 270px; }
+.podium-wrap.big .pod-name { font-size: 2.5rem; }
+.podium-wrap.big .pod-1 .pod-name { font-size: 3.2rem; }
+.podium-wrap.big .pod-pts { font-size: 1.6rem; margin: 2px 0 10px; }
+.podium-wrap.big .pod-block span { font-size: 3rem; }
+.podium-wrap.big .pod-block b { font-size: 4.6rem; }
+.podium-wrap.big .pod-1 .pod-block { height: 270px; }
+.podium-wrap.big .pod-2 .pod-block { height: 215px; }
+.podium-wrap.big .pod-3 .pod-block { height: 165px; }
+.podium-wrap.big .fast-card { padding: 16px 20px; }
+.podium-wrap.big .fast-card b { font-size: 2.5rem; }
+.podium-wrap.big .fast-card small { font-size: 1.05rem; }
+.podium-wrap.big .fast-card .bolt { font-size: 3.2rem; }
+.rank-list { gap: 0; padding: 0 26px 0 0; }
+.rank-list li { display: list-item; padding: 3px 4px; border: 0; }
+.rank-list li span { display: inline; min-width: 0; font-weight: 800; }
+.rank-list li b { float: none; margin-inline-start: 10px; font-size: .9em; }
+.podium-wrap.big .rank-list { font-size: 1.45rem; }
+.rank-list.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+.podium-wrap.big .rank-list.cols { font-size: 1.2rem; }
+
+/* ספירה לאחור לפני המנצחות */
+.cd-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cd-title {
+  font-family: var(--font-head); font-weight: 900; font-size: clamp(2.4rem, 5vw, 4.2rem); color: #fff;
+  background: var(--ink); border: 4px solid var(--c2); border-radius: 24px; padding: 10px 34px; box-shadow: 8px 8px 0 var(--c1);
+  animation: slam .7s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.cd-num {
+  font-family: var(--font-head); font-weight: 900; font-size: clamp(9rem, 26vh, 15rem); line-height: 1; color: var(--c2);
+  text-shadow: 8px 8px 0 var(--ink), 0 0 50px color-mix(in srgb, var(--c2) 70%, transparent);
+  animation: cd-pop .9s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+@keyframes cd-pop { from { transform: scale(2.6); opacity: 0; } 60% { opacity: 1; } }
+
+/* מסך המנצחות – הכל גדול */
+.win-stage { gap: 22px; }
+.win-hero { gap: 6px; padding: 6px 30px 0; }
+.win-kicker { font-size: 44px; }
+.win-row { display: flex; align-items: center; justify-content: center; gap: 26px; }
+.win-trophy { font-size: 130px; }
+.win-trophy.flip { animation-delay: 0s, 1.3s; }
+.win-name { font-size: 170px; max-width: 900px; }
+.win-name.many { font-size: 96px; }
+.win-pts { font-size: 40px; padding: 8px 34px; border-width: 4px; }
+.win-rays { width: 900px; height: 900px; top: 50%; }
+.end-more { gap: 20px; }
+.end-card {
+  display: flex; flex-direction: column; align-items: center; min-width: 230px; padding: 12px 30px 14px;
+  background: color-mix(in srgb, #fff 12%, transparent); border: 3px solid color-mix(in srgb, #fff 35%, transparent); border-radius: 26px;
+}
+.end-card .m { font-size: 56px; line-height: 1; }
+.end-card b { font-family: var(--font-head); font-weight: 900; font-size: 54px; line-height: 1.1; }
+.end-card small { font-weight: 800; font-size: 24px; opacity: .85; }
+.end-card.fast { border-color: var(--c2); color: var(--c2); }
+.win-stage .end-kicker { font-size: 1.6rem; padding: 6px 22px; }
+.win-stage .end-actions .btn { font-size: 1.15rem; }
+.end-next { font-size: 1.1rem; }
+
+/* מסך תודה בסוף */
+.thanks-stage { gap: 26px; padding: 30px 0; }
+.thanks-heart { font-size: 130px; line-height: 1; animation: trophy-in 1s cubic-bezier(.2, 1.6, .4, 1) both, trophy-bob 2.6s ease-in-out 1s infinite; }
+.thanks-text {
+  font-family: var(--font-head); font-weight: 900; font-size: 74px; line-height: 1.2; color: var(--c2); max-width: 1000px;
+  text-shadow: 5px 5px 0 var(--c1); animation: rise .7s .3s both;
+}
+.thanks-stage .end-kicker { font-size: 1.6rem; }
+/* הקרניים מאחורי המנצחת לא "תופסות מקום" – כדי שהמסך לא יתכווץ בגללן */
+.win-hero { overflow: clip; overflow-clip-margin: 260px; }
+.win-rays { width: 760px; height: 760px; }
+.end-card { flex-direction: row; gap: 14px; padding: 8px 26px 8px 30px; min-width: 0; text-align: right; }
+.end-card > span:last-child { display: flex; flex-direction: column; }
+.end-card .m { font-size: 52px; }
+.end-card b { font-size: 50px; line-height: 1; }
+.end-card small { font-size: 21px; }
+.win-stage { gap: 16px; }
+.win-stage .end-actions { align-items: center; }
+.win-name { font-size: 190px; line-height: 1; }
+.win-trophy { font-size: 120px; }
+.top-count .tc { min-width: clamp(76px, 6.2vw, 130px); font-size: clamp(.8rem, 1vw, 1.15rem); padding: 8px 10px 6px; }
+.top-count .tc b { font-size: clamp(1.75rem, 2.6vw, 3.2rem); }

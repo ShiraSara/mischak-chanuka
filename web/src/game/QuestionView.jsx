@@ -41,15 +41,12 @@ export default function QuestionView({ state, clockOffset, soundOn }) {
       </div>
       <Caption game={g} votes={state.votesCount} total={state.players.length} clockOffset={clockOffset} />
       <div className="status-line">
-        <span className="vote-count">
-          הצביעו <b>{state.votesCount}</b> מתוך {state.players.length}
-        </span>
         <span className="hint">מקישים את המספר ואחריו סולמית #</span>
       </div>
       {g.settings.showVoters && (
         <div className="voters">
           {state.players.map((p) => (
-            <span key={p.num} className={`chip ${p.voted ? 'on' : ''}`}>
+            <span key={p.num} className={`chip ${p.voted ? 'on' : !p.connected ? 'off' : ''}`} title={!p.connected && !p.voted ? 'לא מחוברת' : undefined}>
               {p.name}
             </span>
           ))}

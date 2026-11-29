@@ -6,7 +6,7 @@ import Confetti from './Confetti.jsx';
 const AUTO_MS = 9000;
 
 // "אז מה למדתי עלייך?" – כרטיס אישי לכל משתתפת. עובר לבד, ובסוף חוזר למסך המנצחת.
-export default function ProfilesShow({ gameId, onPdf, soundOn, onClose }) {
+export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone = onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [i, setI] = useState(0);
@@ -36,7 +36,7 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose }) {
     if (!p) return;
     if (soundOn) playSound('fanfare');
     if (!auto) return;
-    const t = setTimeout(() => (i >= list.length - 1 ? onClose() : setI((x) => x + 1)), AUTO_MS);
+    const t = setTimeout(() => (i >= list.length - 1 ? onDone() : setI((x) => x + 1)), AUTO_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, data, auto]);
@@ -124,7 +124,7 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose }) {
             הבאה ←
           </button>
         ) : (
-          <button className="btn primary" onClick={onClose}>
+          <button className="btn primary" onClick={onDone}>
             סיום 🎉
           </button>
         )}
