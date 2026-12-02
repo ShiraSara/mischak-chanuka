@@ -11,7 +11,7 @@ const topicOf = (q) => (q.topic || '').trim() || NO_TOPIC;
 const topicValue = (t) => (t === NO_TOPIC ? '' : t);
 const norm = (s) => String(s || '').replace(/[?!.,"'״׳\-–]/g, ' ').replace(/\s+/g, ' ').trim();
 const incomplete = (q) => !q.text.trim() || (q.type === 'options' && q.options.filter((o) => o.trim()).length < 2);
-const SAVE_DELAY = 800;
+const SAVE_DELAY = 1500; // שמירה אחרי הפסקה בהקלדה (השרת כותב רק שאלות שהשתנו)
 
 // ניהול מאגרי השאלות: מאגרים ← נושאים ← שאלות. כל שינוי נשמר לבד.
 export default function BankPanel({ pw }) {

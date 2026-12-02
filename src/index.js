@@ -114,24 +114,51 @@ async function getBankQuestions(env, bankId) {
   }));
 }
 
+// שמירת מאגר: כותבים רק מה שהשתנה (שאלה חדשה / שנמחקה / שזזה במקום).
+// בעבר כל שמירה מחקה וכתבה מחדש את כל המאגר – ובמכסה החינמית של D1 (100,000 כתיבות ביום) זה נגמר מהר.
 async function setBankQuestions(env, bankId, list) {
   const qs = cleanQuestions(list);
-  const stmts = [env.DB.prepare('DELETE FROM bank WHERE bank_id = ?').bind(bankId)];
-  qs.forEach((q, i) =>
-    stmts.push(
-      env.DB.prepare('INSERT INTO bank (bank_id, text, type, options, topic, sort, timer_sec, results_sec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(
-        bankId,
-        q.text,
-        q.type,
-        JSON.stringify(q.options),
-        q.topic,
-        i,
-        q.timerSec ?? null,
-        q.resultsSec ?? null
-      )
-    )
-  );
-  await env.DB.batch(stmts);
+  const { results: rows } = await env.DB.prepare(
+    'SELECT id, text, type, options, topic, sort, timer_sec, results_sec FROM bank WHERE bank_id = ?'
+  )
+    .bind(bankId)
+    .all();
+  const keyOf = (text, type, options, topic, timer, results) => JSON.stringify([text, type, options, topic, timer ?? null, results ?? null]);
+  // שאלות קיימות לפי תוכן (אותה שאלה יכולה להופיע פעמיים – לכן רשימה)
+  const free = new Map();
+  for (const r of rows) {
+    const k = keyOf(r.text, r.type, r.options || '[]', r.topic || '', r.timer_sec, r.results_sec);
+    if (!free.has(k)) free.set(k, []);
+    free.get(k).push(r);
+  }
+  const stmts = [];
+  const inserts = [];
+  qs.forEach((q, i) => {
+    const k = keyOf(q.text, q.type, JSON.stringify(q.options), q.topic, q.timerSec, q.resultsSec);
+    const same = free.get(k);
+    if (same?.length) {
+      // מעדיפים את זו שכבר במקום הנכון – ואז אין צורך לכתוב כלום
+      const at = Math.max(0, same.findIndex((r) => r.sort === i));
+      const [r] = same.splice(at, 1);
+      if (r.sort !== i) stmts.push(env.DB.prepare('UPDATE bank SET sort = ? WHERE id = ?').bind(i, r.id));
+    } else inserts.push([q, i]);
+  });
+  // מה שלא נמצא לו זוג – נמחק (או מתעדכן במקום, אם יש שאלה חדשה שתופסת אותו)
+  const leftovers = [...free.values()].flat();
+  for (const [q, i] of inserts) {
+    const vals = [q.text, q.type, JSON.stringify(q.options), q.topic, i, q.timerSec ?? null, q.resultsSec ?? null];
+    const r = leftovers.shift();
+    if (r)
+      stmts.push(
+        env.DB.prepare('UPDATE bank SET text = ?, type = ?, options = ?, topic = ?, sort = ?, timer_sec = ?, results_sec = ? WHERE id = ?').bind(...vals, r.id)
+      );
+    else
+      stmts.push(
+        env.DB.prepare('INSERT INTO bank (bank_id, text, type, options, topic, sort, timer_sec, results_sec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(bankId, ...vals)
+      );
+  }
+  for (const r of leftovers) stmts.push(env.DB.prepare('DELETE FROM bank WHERE id = ?').bind(r.id));
+  if (stmts.length) await env.DB.batch(stmts);
   return qs;
 }
 
