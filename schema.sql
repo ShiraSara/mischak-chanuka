@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS codes (
   ai_month TEXT,               -- החודש של המונה (YYYY-MM)
   ai_limit INTEGER,            -- מגבלה חודשית (NULL = ברירת המחדל)
   max_players INTEGER,         -- מגבלת משתתפות במשחק (NULL = 15)
-  deleted_at INTEGER           -- נמחק (בסל המחזור) – NULL = פעיל
+  deleted_at INTEGER,          -- נמחק (בסל המחזור) – NULL = פעיל
+  banks TEXT                   -- JSON: הגרסאות (מאגרים) שהקוד פותח. NULL = כל הגרסאות הפעילות
 );
 CREATE TABLE IF NOT EXISTS banks (     -- מאגרי שאלות (סולידי / נועז / ...)
   id INTEGER PRIMARY KEY AUTOINCREMENT,

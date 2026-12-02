@@ -28,11 +28,31 @@ function Pick({ value, options, onChange, unit }) {
   );
 }
 
+// בחירת הגרסה (מאגר שאלות) שהקוד פותח – אפשר לבחור כמה יחד
+function BankPick({ banks, value, onChange }) {
+  const on = (id) => value.includes(id);
+  return (
+    <div className="ad-pick">
+      {banks.map((b) => (
+        <button type="button" key={b.id} className={on(b.id) ? 'on' : ''} onClick={() => onChange(on(b.id) ? value.filter((x) => x !== b.id) : [...value, b.id])}>
+          {on(b.id) ? '✓ ' : ''}
+          {b.icon} {b.name}
+          {!b.active ? ' (מוסתר)' : ''}
+        </button>
+      ))}
+    </div>
+  );
+}
+export const bankNames = (ids, banks) =>
+  ids?.length ? ids.map((id) => banks.find((b) => b.id === id)?.name || 'גרסה שנמחקה').join(' + ') : 'כל הגרסאות';
+
 // יצירת קודים ללקוחות וניהול הקודים הקיימים
 // part: 'create' – טופס יצירת קוד · 'list' – הקודים הקיימים
 export default function CodesPanel({ pw, part = 'create', onCreated }) {
   const [codes, setCodes] = useState([]);
-  const [form, setForm] = useState({ label: '', code: '', days: 30, maxGames: 1, maxPlayers: 15 });
+  const [form, setForm] = useState({ label: '', code: '', days: 30, maxGames: 1, maxPlayers: 15, banks: [] });
+  const [banks, setBanks] = useState([]); // הגרסאות (מאגרי השאלות)
+  const [bankEdit, setBankEdit] = useState(null); // { code, banks } – שינוי גרסה לקוד קיים
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -46,16 +66,18 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
   const load = useCallback(() => adminApi('/api/admin/codes', pw).then((r) => setCodes(r.codes)), [pw]);
   useEffect(() => {
     load();
-  }, [load]);
+    adminApi('/api/admin/banks', pw).then((r) => setBanks(r.banks)).catch(() => {});
+  }, [load, pw]);
 
   const set = (k, v) => setForm({ ...form, [k]: v });
 
   const create = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.banks.length) return setError('צריך לבחור איזו גרסה הלקוחה מקבלת');
     try {
       const r = await adminApi('/api/admin/codes', pw, 'POST', form);
-      setCreated(r.code);
+      setCreated({ code: r.code, banks: form.banks });
       onCreated?.();
       setCopied(false);
       setForm({ ...form, label: '', code: '' });
@@ -65,7 +87,20 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
     }
   };
 
-  const message = created ? `שלום! הקישור למשחק: ${location.origin}\nקוד הכניסה שלך: ${created}` : '';
+  const message = created
+    ? `שלום! הקישור למשחק: ${location.origin}\nקוד הכניסה שלך: ${created.code}\nהגרסה שלך: ${bankNames(created.banks, banks)}`
+    : '';
+  const saveBanks = async () => {
+    const { code, banks: list } = bankEdit;
+    if (!list.length) return setListErr('צריך לבחור לפחות גרסה אחת');
+    setBankEdit(null);
+    try {
+      await adminApi('/api/admin/codes/' + code, pw, 'PATCH', { banks: list });
+      load();
+    } catch (er) {
+      setListErr(er.message);
+    }
+  };
   const copy = async () => {
     await navigator.clipboard.writeText(message);
     setCopied(true);
@@ -151,6 +186,12 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
             <input type="text" className="ltr" style={{ maxWidth: 320 }} value={form.code} onChange={(e) => set('code', e.target.value)} />
           </div>
           <div className="full">
+            <label className="ad-label">
+              📚 איזו גרסה הלקוחה מקבלת <small>אפשר לבחור כמה יחד – למשל "נועז" + "פחות נועז" = שתי גרסאות החברות</small>
+            </label>
+            <BankPick banks={banks} value={form.banks} onChange={(v) => set('banks', v)} />
+          </div>
+          <div className="full">
             <label className="ad-label">תוקף</label>
             <Pick value={form.days} options={DAYS} unit="ימים" onChange={(v) => set('days', v)} />
           </div>
@@ -173,7 +214,7 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
         {created && (
           <div className="ad-created">
             <div>
-              ✓ נוצר הקוד <span className="code">{created}</span>
+              ✓ נוצר הקוד <span className="code">{created.code}</span>
             </div>
             <textarea rows="3" readOnly value={message} onClick={(e) => e.target.select()} />
             <div className="row">
@@ -270,6 +311,7 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
                 <div>
                   <div className="lbl">{c.label || <span className="muted">ללא שם</span>}</div>
                   <div className="meta">
+                    <span>📚 {bankNames(c.banks, banks)}</span>
                     <span>🎮 {c.games_used}{c.max_games ? ` מתוך ${c.max_games}` : ''} משחקים</span>
                     <span>👥 עד {c.max_players || 15} משתתפות</span>
                     <span>📅 {c.expires_at ? (expired ? 'פג תוקף ב-' : 'בתוקף עד ') + fmt(c.expires_at) : 'ללא הגבלת זמן'}</span>
@@ -297,6 +339,7 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
                     </>
                   ) : (
                     <>
+                      <button className="btn small" onClick={() => setBankEdit({ code: c.code, banks: c.banks || [] })}>📚 גרסה</button>
                       <button className="btn small" onClick={() => action(c, 'days')}>+ימים</button>
                       <button className="btn small" onClick={() => action(c, 'games')}>משחקים</button>
                       <button className="btn small" onClick={() => action(c, 'players')}>👥 משתתפות</button>
@@ -306,6 +349,16 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
                     </>
                   )}
                 </div>
+                {bankEdit?.code === c.code && (
+                    <div className="ad-bank-edit">
+                      <b>איזו גרסה הלקוחה רואה?</b>
+                      <BankPick banks={banks} value={bankEdit.banks} onChange={(v) => setBankEdit({ ...bankEdit, banks: v })} />
+                      <span className="row">
+                        <button className="btn small primary" onClick={saveBanks}>שמירה</button>
+                        <button className="btn small ghost" onClick={() => setBankEdit(null)}>ביטול</button>
+                      </span>
+                    </div>
+                  )}
               </div>
             );
           })}

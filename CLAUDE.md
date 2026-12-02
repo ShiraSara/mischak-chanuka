@@ -64,7 +64,7 @@ seker-game/
 ├── package.json              ← build / dev / deploy
 ├── vite.config.mjs           ← root=web, 3 entry points, outDir=dist
 ├── schema.sql                ← הסכמה המלאה (להתקנה חדשה)
-├── migrations/001..010       ← שינויי סכמה (כולם כבר הורצו local+remote)
+├── migrations/001..011       ← שינויי סכמה (כולם כבר הורצו local+remote)
 ├── scripts/build-assets.mjs  ← אורז את dist/ לתוך src/assets.js (base64)
 ├── src/                      ← צד שרת (Worker)
 │   ├── index.js              ← הכל: ראוטר, לוגיקת משחק, ניקוד, ימות, ניהול (~1100 שורות)
@@ -106,7 +106,7 @@ seker-game/
 
 | טבלה | מפתח | תפקיד |
 |---|---|---|
-| `codes` | `code` | קודי גישה למארחות. `expires_at`, `max_games`/`games_used`, `active`, `max_players` (NULL=15, מקס 50), `deleted_at` (סל מחזור 30 יום), שדות `ai_*` (מכסת ייבוא מתמונה – כבוי) |
+| `codes` | `code` | קודי גישה למארחות. `banks` = הגרסאות (מאגרים) שהקוד פותח (מאגר מוסתר שנבחר לקוד – כן מוצג ללקוחה). `expires_at`, `max_games`/`games_used`, `active`, `max_players` (NULL=15, מקס 50), `deleted_at` (סל מחזור 30 יום), שדות `ai_*` (מכסת ייבוא מתמונה – כבוי) |
 | `sessions` | `token` | התחברות מארחת (Bearer token) ← `code` |
 | `banks` | `id` | מאגרי שאלות (שם, תיאור, אייקון, סדר, `active`=מוצג ללקוחות) |
 | `bank` | `id` | השאלות במאגרים: `text`, `type` (`names`/`options`), `options` JSON, `bank_id`, `topic`, `timer_sec`, `results_sec` |
@@ -133,6 +133,7 @@ seker-game/
 | `008_question_times.sql` | `bank.timer_sec`, `bank.results_sec` |
 | `009_bank_trash.sql` | טבלת `bank_trash` |
 | `010_codes_trash.sql` | `codes.deleted_at` |
+| `011_codes_banks.sql` | `codes.banks` – JSON מזהי מאגרים ("גרסאות") שהקוד פותח; NULL = כל הפעילים |
 
 **כלל:** כל שינוי סכמה = קובץ מיגרציה חדש `0NN_name.sql` + עדכון `schema.sql` + עדכון הטבלה ב-README ובכאן, והרצה גם local וגם remote. הגדרות משחק חדשות – בתוך `settings` JSON (בלי מיגרציה), דרך `cleanSettings`.
 
@@ -228,6 +229,8 @@ npx wrangler d1 execute seker-game-db --remote --file migrations/0NN_x.sql -y   
 - **הקו לא מנתק משתתפת שלא לוחצת.** `read` עם `READ_SEC=30` ו"מותר ריק" → ימות פונה שוב, ומחזירים משפט המתנה לפי שלב (`waitPrompt`). **אסור להחזיר טקסט ריק או קובץ שלא קיים** – הקו מכריז "שגיאה" בכל מחזור.
 - תקלה בשרת בזמן שיחה **לא מנתקת** (`yemotSafe`: ניסיון חוזר, ואז "רגע אחד" + המשך המתנה).
 - ניתוק מנקה `last_seen` רק אם אין שיחה חדשה יותר מאותה משתתפת. משתתפת שהתנתקה מתקשרת שוב ונכנסת ישר למשחק (זיהוי לפי טלפון, משחקים מ-24 השעות האחרונות).
+- **מכסת D1 חינמית: 100,000 כתיבות ביום.** שמירת מאגר כותבת רק שאלות שהשתנו (`setBankQuestions` עם השוואה) – לא לחזור ל"מחק הכל וכתוב מחדש".
+- הגבלת קצב (rate limit bindings ב-`wrangler.jsonc`): `/api/login` 10 בדקה לכתובת, `/api/admin*` 120 בדקה.
 - ניקוד: 100 נק' למי שהצביעה כמו הרוב + עד 50 בונוס מהירות.
 - קצב poll: במשחק 1ש', בלובי 2ש', אחרי סיום 30ש', לשונית מוסתרת 5ש'/30ש' (הוקטן בכוונה – עומס).
 

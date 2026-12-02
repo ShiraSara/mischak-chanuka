@@ -186,6 +186,22 @@ export default function BankPanel({ pw }) {
     setQs(insertAtTopicEnd(rest, [{ ...q, topic: topicValue(t) }], t));
   };
 
+  // העברה / העתקה של שאלות למאגר אחר (לאותו נושא שם, בסוף הנושא)
+  const transfer = (items, targetId, copy = false) => {
+    const target = banks.find((b) => b.id === targetId);
+    if (!target || targetId === sel || !items.length) return;
+    let next = allRef.current[targetId] || [];
+    for (const q of items) next = insertAtTopicEnd(next, [withId({ ...q, isNew: false })], topicOf(q));
+    setQs(next, targetId);
+    if (!copy) {
+      const gone = new Set(items.map((q) => q.id));
+      setQs((allRef.current[sel] || []).filter((q) => !gone.has(q.id)), sel);
+    }
+    const what = items.length === 1 ? 'השאלה' : `${items.length} שאלות`;
+    setNote(`✓ ${what} ${copy ? (items.length === 1 ? 'הועתקה' : 'הועתקו') : items.length === 1 ? 'הועברה' : 'הועברו'} למאגר "${target.name}"`);
+  };
+  const otherBanks = banks.filter((b) => b.id !== sel);
+
   const addTopic = (name) => {
     setAdding(null);
     if (!name) return;
@@ -226,6 +242,12 @@ export default function BankPanel({ pw }) {
     const to = qs.findIndex((x) => x.id === targetId);
     rest.splice(from < to ? at + 1 : at, 0, { ...q, topic: target.topic });
     setQs(rest);
+  };
+  // שחרור שאלה (או נושא שלם) על מאגר אחר – מעבירים אליו
+  const dropOnBank = (bankId) => {
+    if (bankId === sel) return;
+    if (drag?.kind === 'q') transfer(qs.filter((q) => q.id === drag.id), bankId);
+    else if (drag?.kind === 'topic') transfer(qs.filter((q) => topicOf(q) === drag.id), bankId);
   };
   const dropOnTopic = (t) => {
     if (drag?.kind === 'q') {
@@ -374,7 +396,13 @@ export default function BankPanel({ pw }) {
         <>
           <div className="bank-pick">
             {banks.map((b) => (
-              <button key={b.id} className={`bank-card ${b.id === sel ? 'on' : ''} ${b.active ? '' : 'off'}`} onClick={() => openBank(b.id)}>
+              <button
+                key={b.id}
+                className={`bank-card ${b.id === sel ? 'on' : ''} ${b.active ? '' : 'off'} ${dropOn === 'b:' + b.id ? 'drop' : ''}`}
+                onClick={() => openBank(b.id)}
+                title={b.id === sel ? undefined : 'אפשר לגרור לכאן שאלה או נושא כדי להעביר למאגר הזה'}
+                {...(b.id === sel ? {} : dropProps('b:' + b.id, () => dropOnBank(b.id)))}
+              >
                 <span className="ic">{b.icon || '📚'}</span>
                 <b>{b.name}</b>
                 <small>{b.description}</small>
@@ -518,7 +546,7 @@ export default function BankPanel({ pw }) {
                       + נושא חדש
                     </button>
                   )}
-                  <p className="bp-tip">💡 אפשר לגרור שאלה ולשחרר על נושא כדי להעביר אותה</p>
+                  <p className="bp-tip">💡 אפשר לגרור שאלה ולשחרר על נושא כדי להעביר אותה – או על מאגר אחר למעלה כדי להעביר אותה (או נושא שלם) למאגר ההוא</p>
                 </aside>
 
                 {/* שאלות הנושא */}
@@ -529,6 +557,33 @@ export default function BankPanel({ pw }) {
                         <h3>📂 {current}</h3>
                         <span className="muted">{inTopic.length} שאלות</span>
                         <span className="grow" />
+                        {otherBanks.length > 0 && inTopic.length > 0 && (
+                          <select
+                            className="aq-move-to bank"
+                            value=""
+                            title="העברה / העתקה של כל הנושא למאגר אחר"
+                            onChange={(e) => {
+                              const [how, id] = e.target.value.split(':');
+                              if (id) transfer(inTopic, Number(id), how === 'copy');
+                            }}
+                          >
+                            <option value="">📚 כל הנושא למאגר אחר…</option>
+                            <optgroup label="העברה (יוצא מהמאגר הזה)">
+                              {otherBanks.map((b) => (
+                                <option key={'m' + b.id} value={'move:' + b.id}>
+                                  העברה ל{b.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                            <optgroup label="העתקה (נשאר גם כאן)">
+                              {otherBanks.map((b) => (
+                                <option key={'c' + b.id} value={'copy:' + b.id}>
+                                  העתקה ל{b.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          </select>
+                        )}
                         {renaming !== current && (
                           <button className="btn small ghost" onClick={() => setRenaming(current)}>
                             ✏️ שינוי שם
@@ -558,6 +613,8 @@ export default function BankPanel({ pw }) {
                             q={q}
                             topics={topics}
                             current={current}
+                            otherBanks={otherBanks}
+                            onTransfer={(id, copy) => transfer([q], id, copy)}
                             dup={dupOf(q)}
                             flash={flash === q.id}
                             dragging={drag?.kind === 'q' && drag.id === q.id}
@@ -631,7 +688,7 @@ function SaveBadge({ status, drafts }) {
 }
 
 // שאלה אחת: נוסח, סוג, תשובות, העברה לנושא
-function AdminQuestion({ q, topics, current, dup, flash, dragging, dropping, dragProps, dropProps, onChange, onRemove, onMove }) {
+function AdminQuestion({ q, topics, current, otherBanks = [], onTransfer, dup, flash, dragging, dropping, dragProps, dropProps, onChange, onRemove, onMove }) {
   const [draft, setDraft] = useState('');
   const textRef = useRef(null);
   const addAnswer = () => {
@@ -674,6 +731,33 @@ function AdminQuestion({ q, topics, current, dup, flash, dragging, dropping, dra
                     {t}
                   </option>
                 ))}
+            </select>
+          )}
+          {otherBanks.length > 0 && !incomplete(q) && (
+            <select
+              className="aq-move-to bank"
+              value=""
+              title="העברה / העתקה למאגר אחר"
+              onChange={(e) => {
+                const [how, id] = e.target.value.split(':');
+                if (id) onTransfer(Number(id), how === 'copy');
+              }}
+            >
+              <option value="">📚 למאגר אחר…</option>
+              <optgroup label="העברה (יוצאת מהמאגר הזה)">
+                {otherBanks.map((b) => (
+                  <option key={'m' + b.id} value={'move:' + b.id}>
+                    העברה ל{b.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="העתקה (נשארת גם כאן)">
+                {otherBanks.map((b) => (
+                  <option key={'c' + b.id} value={'copy:' + b.id}>
+                    העתקה ל{b.name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           )}
         </div>

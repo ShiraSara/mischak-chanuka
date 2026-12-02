@@ -159,3 +159,12 @@
 .ad-code .c { display: flex; align-items: center; gap: 8px; }
 .ad-pick-box, .ad-check input { width: 18px; height: 18px; accent-color: var(--c1); cursor: pointer; }
 .ad-code.picked { outline: 3px solid var(--c1); outline-offset: 2px; }
+/* שינוי גרסה לקוד קיים */
+.ad-bank-edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 2px dashed var(--edge, #ccc); border-radius: 12px; margin-bottom: 6px; }
+/* העברת שאלות למאגר אחר */
+.bank-card.drop { outline: 3px dashed var(--c1); outline-offset: 3px; }
+.aq-move-to.bank { max-width: 190px; }
+/* הכפתורים לא דוחקים את פרטי הקוד – עוברים לשתי שורות */
+.ad-code { grid-template-columns: 130px minmax(240px, 1fr) auto; }
+.ad-code .acts { max-width: 470px; }
+@media (max-width: 900px) { .ad-code { grid-template-columns: 1fr; } .ad-code .acts { max-width: none; } }

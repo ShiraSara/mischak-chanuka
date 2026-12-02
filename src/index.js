@@ -10,7 +10,6 @@ const HARD_MAX_PLAYERS = 50;
 // כרטיסי ה-AI: כתיבות שרצות עכשיו (לפי משחק), וכמה זמן מחכים להן בלחיצה
 const PROFILE_JOBS = new Map();
 const PROFILE_WAIT_MS = 3500;
-const HARD_MAX_PLAYERS_NOTE = 0; // הכי הרבה שאפשר להגדיר לקוד
 const maxPlayersOf = (c) => Math.min(HARD_MAX_PLAYERS, Math.max(2, Number(c?.max_players) || MAX_PLAYERS));
 // טלפון שמחכה להקשה פונה לשרת לפחות כל READ_SEC שניות; בלי פנייה דקה – כנראה ניתק
 const CONNECTED_MS = 60 * 1000;
@@ -102,6 +101,27 @@ async function listBanks(env, { all = false } = {}) {
   return results.filter((b) => all || (b.active && b.count > 0));
 }
 
+// הגרסאות (מאגרים) שקוד פותח: רשימת מזהים, או null = כל הגרסאות הפעילות
+function codeBanks(c) {
+  try {
+    const v = JSON.parse(c?.banks || 'null');
+    return Array.isArray(v) && v.length ? v.map(Number) : null;
+  } catch {
+    return null;
+  }
+}
+function cleanBankIds(list) {
+  if (!Array.isArray(list)) return null;
+  const ids = [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 50);
+  return ids.length ? JSON.stringify(ids) : null;
+}
+// המאגרים שהמארחת רואה: לפי הקוד (גם מאגר מוסתר – אם נבחר במיוחד לקוד), אחרת כל הפעילים
+async function hostBanks(env, c) {
+  const allowed = codeBanks(c);
+  if (!allowed) return listBanks(env);
+  return (await listBanks(env, { all: true })).filter((b) => b.count > 0 && allowed.includes(b.id));
+}
+
 async function getBankQuestions(env, bankId) {
   const { results } = await env.DB.prepare('SELECT * FROM bank WHERE bank_id = ? ORDER BY sort, id').bind(bankId).all();
   return results.map((r) => ({
@@ -163,6 +183,17 @@ async function setBankQuestions(env, bankId, list) {
 }
 
 // ---------- הרשאות ----------
+// הגבלת קצב לפי כתובת – כדי שאי אפשר יהיה לנחש קוד / סיסמה בכוח (אלפי ניסיונות)
+async function tooMany(limiter, req) {
+  if (!limiter) return false;
+  try {
+    const { success } = await limiter.limit({ key: req.headers.get('cf-connecting-ip') || 'x' });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
 function codeProblem(c) {
   if (!c || c.deleted_at) return 'הקוד לא קיים';
   if (!c.active) return 'הקוד אינו פעיל';
@@ -710,6 +741,7 @@ export default {
 
       // --- כניסת מארחת ---
       if (path === '/api/login' && method === 'POST') {
+        if (await tooMany(env.LOGIN_LIMIT, req)) return err('יותר מדי ניסיונות. נסי שוב בעוד דקה', 429);
         const { code } = await body(req);
         const c = await env.DB.prepare('SELECT * FROM codes WHERE code = ?')
           .bind(String(code || '').trim())
@@ -727,6 +759,7 @@ export default {
       if (path === '/api/music' && method === 'GET') return await publicTracks(env);
       const mt = path.match(/^\/music\/([a-z0-9]+)$/);
       if (mt && method === 'GET') return await serveTrack(req, env, mt[1]);
+      if (path.startsWith('/api/admin') && (await tooMany(env.ADMIN_LIMIT, req))) return err('יותר מדי בקשות. נסי שוב בעוד דקה', 429);
       if (path.startsWith('/api/admin/music')) {
         if (!adminAuth(req, env)) return err('סיסמת ניהול שגויה', 401);
         return await adminMusic(req, env, path, method);
@@ -800,7 +833,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
 
   // המאגרים שאפשר לבחור מהם (וגם "השאלות שלי" אם שמרה)
   if (path === '/api/banks' && method === 'GET') {
-    const banks = (await listBanks(env)).map(({ id, name, description, icon, count }) => ({ id, name, description, icon, count }));
+    const banks = (await hostBanks(env, c)).map(({ id, name, description, icon, count }) => ({ id, name, description, icon, count }));
     const mine = c.questions ? JSON.parse(c.questions) : null;
     if (mine?.length) banks.unshift({ id: 'mine', name: 'השאלות שלי', description: 'הרשימה ששמרת', icon: '💾', count: mine.length });
     return json({ banks });
@@ -810,7 +843,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
     if (method === 'GET') {
       const bank = url.searchParams.get('bank');
       if (bank === 'mine') return json({ questions: c.questions ? JSON.parse(c.questions) : [] });
-      const banks = await listBanks(env);
+      const banks = await hostBanks(env, c);
       const id = Number(bank) || banks[0]?.id;
       if (!banks.some((b) => b.id === id)) return err('המאגר לא נמצא', 404);
       return json({ questions: await getBankQuestions(env, id) });
@@ -953,12 +986,12 @@ async function adminRoutes(req, env, path, method) {
         env.DB.prepare('DELETE FROM codes WHERE deleted_at < ?').bind(old),
       ]);
       const { results } = await env.DB.prepare(
-        'SELECT code, label, created_at, expires_at, max_games, games_used, active, ai_used, ai_month, ai_limit, max_players, deleted_at FROM codes ORDER BY created_at DESC'
+        'SELECT code, label, created_at, expires_at, max_games, games_used, active, ai_used, ai_month, ai_limit, max_players, deleted_at, banks FROM codes ORDER BY created_at DESC'
       ).all();
       const month = new Date().toISOString().slice(0, 7);
       const def = Number(env.AI_DEFAULT_LIMIT) || 20;
       return json({
-        codes: results.map((r) => ({ ...r, ai_used: r.ai_month === month ? r.ai_used || 0 : 0, ai_limit_effective: r.ai_limit ?? def })),
+        codes: results.map((r) => ({ ...r, banks: codeBanks(r), ai_used: r.ai_month === month ? r.ai_used || 0 : 0, ai_limit_effective: r.ai_limit ?? def })),
       });
     }
     if (method === 'POST') {
@@ -969,9 +1002,9 @@ async function adminRoutes(req, env, path, method) {
       const max = Number(b.maxGames) || 0;
       try {
         await env.DB.prepare(
-          'INSERT INTO codes (code, label, created_at, expires_at, max_games, games_used, active, max_players) VALUES (?, ?, ?, ?, ?, 0, 1, ?)'
+          'INSERT INTO codes (code, label, created_at, expires_at, max_games, games_used, active, max_players, banks) VALUES (?, ?, ?, ?, ?, 0, 1, ?, ?)'
         )
-          .bind(code, String(b.label || '').slice(0, 100), now(), days ? now() + days * 86400000 : null, max || null, Number(b.maxPlayers) ? maxPlayersOf({ max_players: b.maxPlayers }) : null)
+          .bind(code, String(b.label || '').slice(0, 100), now(), days ? now() + days * 86400000 : null, max || null, Number(b.maxPlayers) ? maxPlayersOf({ max_players: b.maxPlayers }) : null, cleanBankIds(b.banks))
           .run();
       } catch {
         return err('הקוד כבר קיים');
@@ -1016,6 +1049,7 @@ async function adminRoutes(req, env, path, method) {
       if ('maxGames' in b) (sets.push('max_games = ?'), vals.push(Number(b.maxGames) || null));
       if ('maxPlayers' in b) (sets.push('max_players = ?'), vals.push(Number(b.maxPlayers) ? maxPlayersOf({ max_players: b.maxPlayers }) : null));
       if ('resetUsed' in b) sets.push('games_used = 0');
+      if ('banks' in b) (sets.push('banks = ?'), vals.push(cleanBankIds(b.banks)));
       if ('restore' in b) sets.push('deleted_at = NULL');
       if ('aiLimit' in b) (sets.push('ai_limit = ?'), vals.push(b.aiLimit === null || b.aiLimit === '' ? null : Math.max(0, Number(b.aiLimit) || 0)));
       if (!sets.length) return err('אין שינויים');
