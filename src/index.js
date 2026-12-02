@@ -201,6 +201,18 @@ function codeProblem(c) {
   return null;
 }
 
+// קוד "נגמר": נוצלו כל המשחקים שלו והמשחק האחרון הסתיים.
+// אחרי זה אי אפשר להיכנס שוב, לחזור להכנה או לפתוח את המשחק מחדש.
+// רק מסכי הסיום של המשחק האחרון (מנצחות, "מה למדתי עלייך?", PDF) נשארים פתוחים עוד END_GRACE_MS – למקרה של רענון הדף.
+const END_GRACE_MS = 3 * 3600 * 1000;
+const CODE_DONE = 'המשחקים בקוד הזה נוצלו – תודה ששיחקתן! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש';
+async function codeFinished(env, c) {
+  if (!c?.max_games || c.games_used < c.max_games) return null;
+  const g = await env.DB.prepare('SELECT id, status, updated_at FROM games WHERE code = ? ORDER BY id DESC LIMIT 1').bind(c.code).first();
+  if (g && g.status !== 'ended') return null; // עוד משחקות
+  return { gameId: g?.id ?? null, grace: !!g && now() - g.updated_at < END_GRACE_MS };
+}
+
 async function hostAuth(req, env) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
@@ -318,7 +330,11 @@ async function gameState(env, g) {
       pausedAt: g.paused_at || null,
       phaseAt: g.updated_at,
       autoAt: g.settings.autoPlay && !g.paused_at && (g.phase === 'results' || g.phase === 'board') ? g.updated_at + autoHoldMs(g) : null,
-      maxPlayers: maxPlayersOf(await env.DB.prepare('SELECT max_players FROM codes WHERE code = ?').bind(g.code).first()),
+      ...(await (async () => {
+        const c = await env.DB.prepare('SELECT max_players, max_games, games_used FROM codes WHERE code = ?').bind(g.code).first();
+        // gamesLeft: כמה משחקים עוד אפשר ליצור בקוד (null = ללא הגבלה). 0 = אחרי הסיום הקוד נגמר
+        return { maxPlayers: maxPlayersOf(c), gamesLeft: c?.max_games ? Math.max(0, c.max_games - c.games_used) : null };
+      })()),
       settings: g.settings,
     },
     players: players.map((p) => ({
@@ -748,6 +764,7 @@ export default {
           .first();
         const problem = codeProblem(c);
         if (problem) return err(problem, 403);
+        if (await codeFinished(env, c)) return err(CODE_DONE, 403);
         const token = randomToken();
         await env.DB.prepare('INSERT INTO sessions (token, code, created_at) VALUES (?, ?, ?)')
           .bind(token, c.code, now())
@@ -770,6 +787,19 @@ export default {
       if (path.startsWith('/api/')) {
         const c = await hostAuth(req, env);
         if (!c) return err('צריך להיכנס מחדש עם קוד', 401);
+        // קוד שנגמר: רק צפייה במסכי הסיום של המשחק האחרון (בלי פעולות), ואחרי זמן החסד – יציאה
+        const done = await codeFinished(env, c);
+        if (done) {
+          const gm = path.match(/^\/api\/games\/(\d+)(\/profiles)?$/);
+          const viewing = done.grace && ((path === '/api/me' && method === 'GET') || (gm && Number(gm[1]) === done.gameId && (gm[2] ? method === 'POST' : method === 'GET')));
+          // בזמן החסד – פעולה אחרת פשוט נחסמת (מסכי הסיום ממשיכים לעבוד); אחריו – יציאה מלאה
+          if (!viewing && done.grace) return err('המשחק הסתיים – אי אפשר לשנות אותו', 403);
+          if (!viewing) {
+            await env.DB.prepare('DELETE FROM sessions WHERE code = ?').bind(c.code).run();
+            return err(CODE_DONE, 401);
+          }
+          c.finished = true;
+        }
         return await hostRoutes(req, env, path, method, c, ctx);
       }
 
@@ -788,6 +818,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
     return json({
       label: c.label,
       gamesLeft: c.max_games ? c.max_games - c.games_used : null,
+      finished: !!c.finished, // נוצלו כל המשחקים – רק מסכי הסיום
       phoneInfo: env.PHONE_INFO || '',
       maxPlayers: maxPlayersOf(c),
       ai: aiQuota(env, c),

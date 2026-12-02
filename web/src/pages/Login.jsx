@@ -3,7 +3,7 @@ import { api, setToken } from '../lib/api.js';
 import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, notice }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,7 @@ export default function Login({ onLogin }) {
         <span className="sticker">משחק קליקרים לקבוצות</span>
         <h1 className="brand" style={{ marginTop: 18 }}>{BRAND}</h1>
         <Wave />
+        {notice && <div className="login-notice">{notice}</div>}
         <p className="sub">הקישי את הקוד שקיבלת כדי להתחיל</p>
         <form onSubmit={submit}>
           <input

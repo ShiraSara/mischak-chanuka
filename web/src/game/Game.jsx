@@ -25,7 +25,7 @@ const sceneOf = (s) => {
   return (p === 'board' ? 'b' : 'q') + s.game.qIndex;
 };
 
-export default function Game({ gameId, me, onExit }) {
+export default function Game({ gameId, me, onExit, onLogout }) {
   const [state, setState] = useState(null);
   const [clockOffset, setClockOffset] = useState(0);
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem('seker_sound') !== 'off');
@@ -157,6 +157,8 @@ export default function Game({ gameId, me, onExit }) {
 
   const act = async (action) => {
     if (soundOn) playSound('unlock'); // הדפדפן מאפשר קול רק אחרי לחיצה
+    // הקוד נוצל עד הסוף – יציאה מלאה (מוחקת מהדפדפן את הכניסה)
+    if (action === 'finish') return onLogout();
     if (action === 'setup') {
       return onExit(state.game.phase === 'ended');
     }

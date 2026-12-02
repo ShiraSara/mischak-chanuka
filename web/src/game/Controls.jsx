@@ -9,7 +9,10 @@ const CONFIRM = {
   end: 'לסיים את המשחק?',
   restart_question: 'למחוק את כל ההצבעות לשאלה הזו?',
   setup: 'לחזור למסך ההכנה? המשחק יישאר פתוח עד שתיצרי משחק חדש.',
+  finish: 'לצאת? אחרי היציאה אי אפשר לחזור למשחק הזה.',
 };
+// זה המשחק האחרון בקוד – אחרי הסיום אי אפשר לחזור אליו או ליצור משחק חדש
+const END_LAST = 'לסיים את המשחק? זה המשחק האחרון בקוד – אחרי הסיום אי אפשר לחזור אליו.';
 
 export default function Controls({ game, soundOn, audio, onAction, clockOffset }) {
   const [ask, setAsk] = useState(null);
@@ -25,7 +28,7 @@ export default function Controls({ game, soundOn, audio, onAction, clockOffset }
   if (ask)
     return (
       <div className="controls">
-        <b className="ctl-ask">{CONFIRM[ask]}</b>
+        <b className="ctl-ask">{ask === 'end' && game.gamesLeft === 0 ? END_LAST : CONFIRM[ask]}</b>
         <button className="btn danger" onClick={() => (setAsk(null), onAction(ask))}>
           כן
         </button>
@@ -53,7 +56,7 @@ export default function Controls({ game, soundOn, audio, onAction, clockOffset }
     ];
   else if (game.phase === 'board')
     main = [B('next', 'השאלה הבאה ←', 'primary big'), B('prev', '→ חזרה לתוצאות'), B('end', 'סיום המשחק', 'danger')];
-  else main = [B('setup', 'משחק חדש', 'primary big')];
+  else main = [game.gamesLeft === 0 ? B('finish', 'יציאה 👋', 'primary big') : B('setup', 'משחק חדש', 'primary big')];
 
   // עצירה / המשך בכל רגע (+ ספירה למעבר האוטומטי)
   const live = game.phase !== 'lobby' && game.phase !== 'ended';

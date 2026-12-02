@@ -8,9 +8,12 @@ import Game from './game/Game.jsx';
 export default function App() {
   const [view, setView] = useState(null); // login | setup | game
   const [me, setMe] = useState(null);
+  const [notice, setNotice] = useState(''); // הודעה במסך הכניסה (למשל: הקוד נוצל עד הסוף)
   const [gameId, setGameId] = useState(() => Number(localStorage.getItem('seker_game')) || null);
 
-  const logout = () => {
+  // יציאה: מוחקים מהדפדפן את הכניסה ואת המשחק – אי אפשר לחזור "אחורה" בלי קוד
+  const logout = (msg) => {
+    setNotice(typeof msg === 'string' && !msg.includes('צריך להיכנס') ? msg : '');
     setToken('');
     localStorage.removeItem('seker_game');
     setGameId(null);
@@ -23,6 +26,8 @@ export default function App() {
     api('/api/me')
       .then((m) => {
         setMe(m);
+        // קוד שנגמר – רק מסכי הסיום של המשחק האחרון; בלי משחק פתוח – יציאה
+        if (m.finished && !gameId) return logout();
         setView(gameId ? 'game' : 'setup');
       })
       .catch(() => setView('login'));
@@ -30,6 +35,7 @@ export default function App() {
   }, []);
 
   const onLogin = async () => {
+    setNotice('');
     setMe(await api('/api/me'));
     setView('setup');
   };
@@ -49,9 +55,9 @@ export default function App() {
     setView('setup');
   };
 
-  if (view === 'login') return <Login onLogin={onLogin} />;
+  if (view === 'login') return <Login onLogin={onLogin} notice={notice} />;
   if (view === 'setup')
     return <Setup me={me} hasOpenGame={!!gameId} onResume={() => setView('game')} onCreated={openGame} onLogout={logout} />;
-  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} />;
+  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} onLogout={() => logout('תודה ששיחקתן! 💖 המשחק הסתיים')} />;
   return null;
 }

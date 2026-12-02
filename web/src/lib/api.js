@@ -13,7 +13,7 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/api/login' && !path.startsWith('/api/admin')) {
-    onUnauthorized();
+    onUnauthorized(data.error);
     throw new Error(data.error || 'צריך להיכנס מחדש');
   }
   if (!res.ok) throw new Error(data.error || 'שגיאה');
