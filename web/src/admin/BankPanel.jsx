@@ -11,6 +11,7 @@ const topicOf = (q) => (q.topic || '').trim() || NO_TOPIC;
 const topicValue = (t) => (t === NO_TOPIC ? '' : t);
 const norm = (s) => String(s || '').replace(/[?!.,"'״׳\-–]/g, ' ').replace(/\s+/g, ' ').trim();
 const incomplete = (q) => !q.text.trim() || (q.type === 'options' && q.options.filter((o) => o.trim()).length < 2);
+const MAX_RETRIES = 6; // ניסיונות שמירה חוזרים (3, 6, 12, 24, 48, 60 שניות) – ואז עוצרים ומחכים ללחיצה
 const SAVE_DELAY = 1500; // שמירה אחרי הפסקה בהקלדה (השרת כותב רק שאלות שהשתנו)
 
 // ניהול מאגרי השאלות: מאגרים ← נושאים ← שאלות. כל שינוי נשמר לבד.
@@ -63,6 +64,10 @@ export default function BankPanel({ pw }) {
   const timers = useRef({});
   const chain = useRef(Promise.resolve());
   const pendingCount = useRef(0);
+  // ניסיון חוזר אחרי כישלון: אחד לכל מאגר, בהמתנה שהולכת וגדלה, ועד MAX_RETRIES פעמים.
+  // (בעבר כל כישלון הוסיף עוד ניסיון כל 3 שניות בלי סוף – ודף שנשאר פתוח בלילה שלח מאות אלפי כתיבות)
+  const retries = useRef({}); // bankId → { n, timer }
+  const failed = useRef(new Set()); // מאגרים שלא נשמרו אחרי כל הניסיונות
   const saveNow = useCallback(
     (bankId) => {
       chain.current = chain.current.then(async () => {
@@ -71,16 +76,36 @@ export default function BankPanel({ pw }) {
           const list = (allRef.current[bankId] || []).filter((q) => !incomplete(q));
           const r = await adminApi(`/api/admin/banks/${bankId}/questions`, pw, 'PUT', { questions: list });
           setBanks((bs) => bs.map((b) => (b.id === bankId ? { ...b, count: r.questions.length } : b)));
+          retries.current[bankId] = null;
+          failed.current.delete(bankId);
           pendingCount.current = Math.max(0, pendingCount.current - 1);
-          if (!pendingCount.current) setStatus('saved');
+          if (!pendingCount.current) setStatus(failed.current.size ? 'failed' : 'saved');
         } catch {
+          const r = retries.current[bankId] || { n: 0, timer: null };
+          retries.current[bankId] = r;
+          if (r.timer) return; // כבר מחכה ניסיון חוזר
+          r.n += 1;
+          if (r.n > MAX_RETRIES) {
+            retries.current[bankId] = null;
+            failed.current.add(bankId);
+            pendingCount.current = Math.max(0, pendingCount.current - 1);
+            return setStatus('failed');
+          }
           setStatus('error');
-          setTimeout(() => saveNow(bankId), 3000); // מנסים שוב
+          r.timer = setTimeout(() => ((r.timer = null), saveNow(bankId)), Math.min(60000, 3000 * 2 ** (r.n - 1)));
         }
       });
     },
     [pw]
   );
+  // "נסי שוב" אחרי שכל הניסיונות נכשלו
+  const retryFailed = () => {
+    for (const id of [...failed.current]) {
+      failed.current.delete(id);
+      pendingCount.current += 1;
+      saveNow(id);
+    }
+  };
   const scheduleSave = (bankId) => {
     if (!timers.current[bankId]) pendingCount.current += 1;
     clearTimeout(timers.current[bankId]);
@@ -93,7 +118,7 @@ export default function BankPanel({ pw }) {
   // לא לסגור את הדף באמצע שמירה
   useEffect(() => {
     const warn = (e) => {
-      if (status === 'pending' || status === 'saving' || status === 'error') (e.preventDefault(), (e.returnValue = ''));
+      if (['pending', 'saving', 'error', 'failed'].includes(status)) (e.preventDefault(), (e.returnValue = ''));
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -372,7 +397,7 @@ export default function BankPanel({ pw }) {
           <h2>📚 מאגרי שאלות</h2>
           <p>כל שינוי נשמר לבד. גוררים שאלות כדי לסדר אותן או להעביר לנושא אחר.</p>
         </div>
-        <SaveBadge status={status} drafts={drafts} />
+        <SaveBadge status={status} drafts={drafts} onRetry={retryFailed} />
       </div>
 
       <div className="bp-search">
@@ -670,18 +695,24 @@ export default function BankPanel({ pw }) {
   );
 }
 
-function SaveBadge({ status, drafts }) {
+function SaveBadge({ status, drafts, onRetry }) {
   const map = {
     idle: ['', ''],
     pending: ['…', 'pending'],
     saving: ['💾 שומר…', 'pending'],
     saved: ['✓ כל השינויים נשמרו', 'ok'],
     error: ['⚠️ אין חיבור – מנסה לשמור שוב', 'err'],
+    failed: ['⚠️ השינויים לא נשמרו', 'err'],
   };
   const [text, cls] = map[status];
   return (
     <div className="bp-status">
       {text && <span className={`bp-save ${cls}`}>{text}</span>}
+      {status === 'failed' && (
+        <button className="btn small" onClick={onRetry}>
+          🔄 לנסות לשמור שוב
+        </button>
+      )}
       {drafts > 0 && <span className="bp-save draft">✏️ {drafts === 1 ? 'שאלה אחת לא גמורה – לא תישמר עד שתושלם' : `${drafts} שאלות לא גמורות – לא יישמרו עד שיושלמו`}</span>}
     </div>
   );
