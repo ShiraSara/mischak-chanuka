@@ -3,7 +3,7 @@ import { api, shuffle, withId } from '../lib/api.js';
 import PlayersEditor, { emptyPlayers } from './PlayersEditor.jsx';
 import { estimateMinutes, fmtMinutes } from '../lib/gameLength.js';
 import QuestionsEditor from './QuestionsEditor.jsx';
-import SettingsPanel, { DEFAULT_SETTINGS } from './SettingsPanel.jsx';
+import SettingsPanel, { DEFAULT_SETTINGS, setSiteDefaults } from './SettingsPanel.jsx';
 import './setup.css';
 import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
@@ -22,7 +22,32 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
   const [trash, setTrash] = useState([]); // סל מחזור לשאלות שהורדו
   const [banks, setBanks] = useState([]);
   const [bankId, setBankId] = useState(null);
-  const [settings, setSettings] = useState(() => ({ ...DEFAULT_SETTINGS }));
+  const [settings, setSettingsRaw] = useState(() => ({ ...DEFAULT_SETTINGS }));
+  const [touched, setTouched] = useState({}); // זמנים שהלקוחה שינתה בעצמה – לא דורסים אותם
+  const setSettings = (next) => {
+    const t = { ...touched };
+    for (const k of Object.keys(next)) if (next[k] !== settings[k]) t[k] = true;
+    setTouched(t);
+    setSettingsRaw(next);
+  };
+  // זמני ברירת המחדל מהניהול – נטענים מחדש בכניסה להכנה ובכניסה לשלב ההגדרות,
+  // כדי שגם מסך שנפתח לפני שהמנהלת שינתה אותם יקבל את הזמנים העדכניים
+  const refreshDefaults = () =>
+    api('/api/me')
+      .then((m) => {
+        if (!m?.defaults) return;
+        setSiteDefaults(m.defaults);
+        setSettingsRaw((s) => {
+          const n = { ...s };
+          for (const [k, v] of Object.entries(m.defaults)) if (!touched[k]) n[k] = v;
+          return n;
+        });
+      })
+      .catch(() => {});
+  useEffect(() => {
+    refreshDefaults();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step === 2]);
   const [error, setError] = useState('');
   const [ai, setAi] = useState(me?.ai || null);
   const [busy, setBusy] = useState(false);

@@ -134,7 +134,7 @@ seker-game/
 | `009_bank_trash.sql` | טבלת `bank_trash` |
 | `010_codes_trash.sql` | `codes.deleted_at` |
 | `011_codes_banks.sql` | `codes.banks` – JSON מזהי מאגרים ("גרסאות") שהקוד פותח; NULL = כל הפעילים |
-| `012_app_settings.sql` | `app_settings(key,value)` – כרגע רק `defaults`: זמני ברירת מחדל (`getDefaults`/`cleanDefaults`, `/api/admin/defaults`, מוחזר ב-`/api/me`; בלקוח `setSiteDefaults`) |
+| `012_app_settings.sql` | `app_settings(key,value)` – כרגע רק `defaults`: זמני ברירת מחדל (`getDefaults`/`cleanDefaults`, `/api/admin/defaults`, מוחזר ב-`/api/me`; בלקוח `setSiteDefaults`. `Setup` טוען מחדש בכניסה לשלב ההגדרות ולא דורס זמן שהלקוחה בחרה – `touched`) |
 
 **כלל:** כל שינוי סכמה = קובץ מיגרציה חדש `0NN_name.sql` + עדכון `schema.sql` + עדכון הטבלה ב-README ובכאן, והרצה גם local וגם remote. הגדרות משחק חדשות – בתוך `settings` JSON (בלי מיגרציה), דרך `cleanSettings`.
 
