@@ -59,7 +59,7 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
         <div className="su-set-row">
           <div>
             <b>🏷️ שם המשחק</b>
-            <small>לא חובה – יופיע על המסך מתחת ל-Crazy girls. למשל: "יום ההולדת של שירה"</small>
+            <small>לא חובה – יופיע על המסך מתחת ל-ALL IN. למשל: "יום ההולדת של שירה"</small>
           </div>
           <input
             type="text"

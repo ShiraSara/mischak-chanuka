@@ -23,8 +23,8 @@ const { chromium } = require('playwright');
       font-size: 40px; padding: 12px 34px; border-radius: 20px; border: 4px solid #6BF5FA; box-shadow: 8px 8px 0 #CE63B4; }
   </style></head><body><div class="cap">${text}</div></body></html>`;
   const items = {
-    intro: card(`<span class="k">🎉 משחק קליקרים לקבוצות</span><div class="b">Crazy girls</div><div class="t">כולן משחקות. כולן צוחקות.<br><em>מכל טלפון – גם כשר.</em></div>`),
-    outro: card(`<div class="b" style="font-size:110px">Crazy girls</div><div class="t">המשחק לאירוע הבא שלכן</div><div class="ph">☎ 077-2269931</div><div class="cr">Music: www.bensound.com</div>`),
+    intro: card(`<span class="k">🎉 משחק קליקרים לקבוצות</span><div class="b">ALL IN</div><div class="t">כולן משחקות. כולן צוחקות.<br><em>מכל טלפון – גם כשר.</em></div>`),
+    outro: card(`<div class="b" style="font-size:110px">ALL IN</div><div class="t">המשחק לאירוע הבא שלכן</div><div class="ph">☎ 077-2269931</div><div class="cr">Music: www.bensound.com</div>`),
     cap1: cap('📞 כולן מתקשרות מהטלפון – גם כשר'),
     cap2: cap('❓ שאלה עולה – וכל אחת מקישה תשובה'),
     cap3: cap('😂 התוצאות מתגלות בבת אחת'),

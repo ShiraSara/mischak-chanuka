@@ -31,7 +31,7 @@ export function printSummary(state, profiles = null) {
     .join('');
 
   const html = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>Crazy girls – סיכום המשחק${title ? ' – ' + esc(title) : ''}</title>
+<title>ALL IN – סיכום המשחק${title ? ' – ' + esc(title) : ''}</title>
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ export function printSummary(state, profiles = null) {
   .card .t { display: block; color: #c2126a; font-size: 10.5pt; margin-top: 2px; }
   .card p { margin: 6px 0 0; line-height: 1.45; }
 </style></head><body>
-  <h1>🏆 Crazy girls – סיכום המשחק</h1>
+  <h1>🏆 ALL IN – סיכום המשחק</h1>
   <div class="sub">${title ? esc(title) + ' · ' : ''}${date} · ${ranking.length} משתתפות · ${(state.summary || []).length} שאלות</div>
   ${winners.length ? `<div class="win">👑 ${winners.length > 1 ? 'המנצחות' : 'המנצחת'}: <b>${esc(winners.map((w) => w.name).join(' & '))}</b> · ${top} נקודות${fastest ? ` &nbsp;·&nbsp; ⚡ הכי מהירה: ${esc(fastest.name)}` : ''}</div>` : ''}
   <h2>הדירוג</h2>

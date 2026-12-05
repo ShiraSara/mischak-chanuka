@@ -1,5 +1,5 @@
 // שם המשחק וערכות הצבעים
-export const BRAND = 'Crazy girls';
+export const BRAND = 'ALL IN';
 
 // כל ערכה: רקע בהיר, צבע "דיו" כהה (מסגרות וטקסט), וארבעה צבעים עזים
 export const THEMES = [
