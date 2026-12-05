@@ -134,6 +134,7 @@ seker-game/
 | `009_bank_trash.sql` | טבלת `bank_trash` |
 | `010_codes_trash.sql` | `codes.deleted_at` |
 | `011_codes_banks.sql` | `codes.banks` – JSON מזהי מאגרים ("גרסאות") שהקוד פותח; NULL = כל הפעילים |
+| `012_app_settings.sql` | `app_settings(key,value)` – כרגע רק `defaults`: זמני ברירת מחדל (`getDefaults`/`cleanDefaults`, `/api/admin/defaults`, מוחזר ב-`/api/me`; בלקוח `setSiteDefaults`) |
 
 **כלל:** כל שינוי סכמה = קובץ מיגרציה חדש `0NN_name.sql` + עדכון `schema.sql` + עדכון הטבלה ב-README ובכאן, והרצה גם local וגם remote. הגדרות משחק חדשות – בתוך `settings` JSON (בלי מיגרציה), דרך `cleanSettings`.
 
@@ -221,6 +222,8 @@ npx wrangler d1 execute seker-game-db --remote --file migrations/0NN_x.sql -y   
 - מונה "הצביעו X/Y" ו"מחוברות X/Y" **מחוץ לריבוע** (שמאל למעלה). לא מחוברת – אפורה ברשימה.
 - סוף משחק: ספירה לאחור "ועכשיו – למנצחות!" 3-2-1 על הווילון → מסך מנצחות גדול (מחיאות כפיים) → אחרי 12ש' "מה למדתי עלייך?" → מסך תודה.
 - הורדה בסוף: **רק סיכום PDF** (דירוג, מנצחת בכל שאלה, כרטיסי AI) – לא "כל התוצאות".
+- הנפשת כניסת שאלה (`.scene-q` ב-`style.css`): כותרת נוחתת+טשטוש→חדות+ברק, תשובות בזו אחר זו (`--i`). בלי letter-spacing באנימציה (משבש את FitBox).
+- מנגינות: ב-KV מפתח `tracks` נשארו 3 הראשונות (גיבוי הרשימה המקורית: `hidden:tracks-backup-2026-12-05`). המובנות מוצגות רק כשאין אף מנגינה שהועלתה (`resolveStyle`).
 - "דילוג" נקרא **"שאלה הבאה ←"**. כפתור עצירה/המשך בצד המסך, ועצירה מקפיאה גם את הטיימר.
 - 5 פלטות צבעים (powder ברירת מחדל, cherry, orchid, honey, vermilion) + מצב כהה (🌙). משתני CSS: `--c1..--c4`, `--ink`, `--surface`, `--text`, `--edge`, `--shadow`.
 - **מתגים כבויים** (`web/src/lib/features.js`): `imageImport`, `narrator`, `simulator`, `aiCheck` – הקוד נשאר, מוסתר. הבעלים ביקשה להשאיר כבויים.
@@ -230,7 +233,7 @@ npx wrangler d1 execute seker-game-db --remote --file migrations/0NN_x.sql -y   
 - תקלה בשרת בזמן שיחה **לא מנתקת** (`yemotSafe`: ניסיון חוזר, ואז "רגע אחד" + המשך המתנה).
 - ניתוק מנקה `last_seen` רק אם אין שיחה חדשה יותר מאותה משתתפת. משתתפת שהתנתקה מתקשרת שוב ונכנסת ישר למשחק (זיהוי לפי טלפון, משחקים מ-24 השעות האחרונות).
 - **מכסת D1 חינמית: 100,000 כתיבות ביום.** שמירת מאגר כותבת רק שאלות שהשתנו (`setBankQuestions` עם השוואה) – לא לחזור ל"מחק הכל וכתוב מחדש". ב-2/12 (01:00–03:00 UTC) נכתבו ~850,000 שורות: דף ניהול פתוח שנכשל בשמירה ניסה שוב כל 3ש' בלי סוף (וכל ניסיון כתב את כל המאגר). עכשיו: ניסיון חוזר אחד לכל מאגר, המתנה גדלה, עד 6 פעמים ואז כפתור "לנסות לשמור שוב". שימוש יומי: GraphQL `d1AnalyticsAdaptiveGroups` (sum rowsWritten) דרך api.cloudflare.com.
-- **קוד שנגמר** (`codeFinished`): `max_games` נוצל והמשחק האחרון `ended` → אין כניסה (`/api/login` 403). סשן קיים: `END_GRACE_MS`=3ש' רק GET למשחק האחרון, POST `/profiles` ו-`/api/me` (`finished:true`); פעולה אחרת 403; אחרי 3ש' – מחיקת sessions ו-401. בסוף המשחק `game.gamesLeft===0` → כפתור "יציאה 👋" שמנקה localStorage. קוד ללא הגבלת משחקים – לא מושפע.
+- **קוד שנגמר** (`codeFinished`): `max_games` נוצל והמשחק האחרון `ended` → אין כניסה (`/api/login` 403). סשן קיים: `END_GRACE_MS`=3ש' רק GET למשחק האחרון, POST `/profiles` ו-`/api/me` (`finished:true`); פעולה אחרת 403; אחרי 3ש' – מחיקת sessions ו-401. בסוף המשחק `game.gamesLeft===0` → כפתור "יציאה 👋" שמנקה localStorage. קוד ללא הגבלת משחקים – לא מושפע. **נעילה כבר כשהמשחקים נוצלו (`noGamesLeft`)** גם לפני הסיום: `/api/banks`, `/api/questions`, POST `/api/games` → 403; `/api/me` מחזיר `openGameId`, ו-`App.route` שולח ישר למשחק (אין "חזרה להכנה" בלובי).
 - הגבלת קצב (rate limit bindings ב-`wrangler.jsonc`): `/api/login` 10 בדקה לכתובת, `/api/admin*` 120 בדקה.
 - ניקוד: 100 נק' למי שהצביעה כמו הרוב + עד 50 בונוס מהירות.
 - קצב poll: במשחק 1ש', בלובי 2ש', אחרי סיום 30ש', לשונית מוסתרת 5ש'/30ש' (הוקטן בכוונה – עומס).

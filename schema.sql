@@ -94,3 +94,7 @@ CREATE TABLE IF NOT EXISTS bank_trash (
   q TEXT,              -- JSON של השאלה (נוסח, סוג, תשובות, נושא, זמנים)
   deleted_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS app_settings (       -- הגדרות כלליות מהניהול ('defaults' = זמני ברירת המחדל, JSON)
+  key TEXT PRIMARY KEY,
+  value TEXT
+);

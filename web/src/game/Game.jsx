@@ -222,7 +222,7 @@ export default function Game({ gameId, me, onExit, onLogout }) {
       onMouseMove={(e) => e.clientY > window.innerHeight - 90 && showControls()}
     >
       <div className={`stage ${curtain.closed ? 'closed' : ''}`}>
-        <div className="game-main enter" key={shownScene}>
+        <div className={`game-main enter ${view?.game.phase === 'question' ? 'scene-q' : ''}`} key={shownScene}>
           {content && <FitBox>{content}</FitBox>}
         </div>
         {/* עצירה / המשך – כפתור קטן בצד, זמין תמיד במהלך המשחק */}

@@ -33,7 +33,8 @@ export default function AudioSettings({ live = false }) {
   const EMO = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
   const styles = [
     ...tracks.map((t) => ({ id: 'track:' + t.id, name: t.name.replace(EMO, ''), icon: t.name.match(EMO)?.[1] || '🎶' })),
-    ...MUSIC_STYLES,
+    // המנגינות המובנות מוצגות רק אם לא הועלו מנגינות (הן נשארות כגיבוי אוטומטי כשקובץ לא נטען)
+    ...(tracks.length ? [] : MUSIC_STYLES),
   ];
   const current = resolveStyle(p.musicStyle, tracks);
 

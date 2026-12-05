@@ -3,6 +3,7 @@ import { api, getToken, setToken, setUnauthorizedHandler } from './lib/api.js';
 import Login from './pages/Login.jsx';
 import Setup from './pages/Setup.jsx';
 import Game from './game/Game.jsx';
+import { setSiteDefaults } from './pages/SettingsPanel.jsx';
 
 // ניווט בין שלושת המסכים: כניסה → הכנת משחק → משחק
 export default function App() {
@@ -20,24 +21,32 @@ export default function App() {
     setView('login');
   };
 
+  // לאן נכנסים: כשנוצלו כל המשחקים בקוד – אף פעם לא להכנה ולשאלות, רק למשחק שעוד פתוח
+  const route = (m, savedGame) => {
+    setSiteDefaults(m.defaults);
+    setMe(m);
+    if (m.gamesLeft === 0) {
+      const id = m.openGameId || (m.finished ? savedGame : null); // משחק פתוח, או מסכי הסיום של המשחק שהסתיים עכשיו
+      if (!id) return logout('המשחקים בקוד הזה נוצלו – תודה ששיחקתן! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש');
+      localStorage.setItem('seker_game', id);
+      setGameId(id);
+      return setView('game');
+    }
+    setView(savedGame ? 'game' : 'setup');
+  };
+
   useEffect(() => {
     setUnauthorizedHandler(logout);
     if (!getToken()) return setView('login');
     api('/api/me')
-      .then((m) => {
-        setMe(m);
-        // קוד שנגמר – רק מסכי הסיום של המשחק האחרון; בלי משחק פתוח – יציאה
-        if (m.finished && !gameId) return logout();
-        setView(gameId ? 'game' : 'setup');
-      })
+      .then((m) => route(m, gameId))
       .catch(() => setView('login'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onLogin = async () => {
     setNotice('');
-    setMe(await api('/api/me'));
-    setView('setup');
+    route(await api('/api/me'), null);
   };
 
   const openGame = (id) => {
@@ -51,8 +60,7 @@ export default function App() {
       localStorage.removeItem('seker_game');
       setGameId(null);
     }
-    setMe(await api('/api/me'));
-    setView('setup');
+    route(await api('/api/me'), forgetGame ? null : gameId);
   };
 
   if (view === 'login') return <Login onLogin={onLogin} notice={notice} />;

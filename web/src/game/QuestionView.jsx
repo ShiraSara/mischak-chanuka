@@ -33,7 +33,7 @@ export default function QuestionView({ state, clockOffset, soundOn }) {
       <div className="q-title">{q.text}</div>
       <div className="options">
         {q.options.map((o, i) => (
-          <div className={`opt tone${i % 4}`} key={o.n}>
+          <div className={`opt tone${i % 4}`} key={o.n} style={{ '--i': i }}>
             <span className="n">{o.n}</span>
             <span className="lbl">{o.label}</span>
           </div>

@@ -22,7 +22,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
   const [trash, setTrash] = useState([]); // סל מחזור לשאלות שהורדו
   const [banks, setBanks] = useState([]);
   const [bankId, setBankId] = useState(null);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState(() => ({ ...DEFAULT_SETTINGS }));
   const [error, setError] = useState('');
   const [ai, setAi] = useState(me?.ai || null);
   const [busy, setBusy] = useState(false);

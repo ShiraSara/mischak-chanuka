@@ -467,6 +467,27 @@ async function claimPhase(env, g) {
 }
 
 // הגדרות משחק – ניקוי ואימות (גם ביצירה וגם בשינוי באמצע המשחק)
+// זמני ברירת המחדל למשחק חדש – המנהלת משנה במסך הניהול (טבלת app_settings)
+const TIME_DEFAULTS = { timerSec: 20, resultsSec: 5, boardEvery: 8, boardSec: 12 };
+const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : d);
+function cleanDefaults(v = {}) {
+  const d = TIME_DEFAULTS;
+  return {
+    timerSec: clamp(v.timerSec, 10, 60, d.timerSec),
+    resultsSec: clamp(v.resultsSec, 3, 60, d.resultsSec),
+    boardEvery: clamp(v.boardEvery, 0, 20, d.boardEvery),
+    boardSec: clamp(v.boardSec, 5, 60, d.boardSec),
+  };
+}
+async function getDefaults(env) {
+  try {
+    const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'defaults'").first();
+    return cleanDefaults(r ? JSON.parse(r.value) : {});
+  } catch {
+    return { ...TIME_DEFAULTS };
+  }
+}
+
 function cleanSettings(s, base = {}) {
   const v = { ...base, ...s };
   return {
@@ -814,8 +835,15 @@ export default {
 
 async function hostRoutes(req, env, path, method, c, ctx) {
   const url = new URL(req.url);
+  // נוצלו כל המשחקים בקוד: אין גישה להכנה ולשאלות – רק למשחק שעוד פתוח (אם יש)
+  const noGamesLeft = !!c.max_games && c.games_used >= c.max_games;
+  if (noGamesLeft && (path === '/api/banks' || path === '/api/questions' || (path === '/api/games' && method === 'POST')))
+    return err('המשחקים בקוד הזה נוצלו – אי אפשר ליצור או לערוך משחק חדש', 403);
   if (path === '/api/me') {
+    const open = await env.DB.prepare("SELECT id FROM games WHERE code = ? AND status != 'ended' ORDER BY id DESC LIMIT 1").bind(c.code).first();
     return json({
+      openGameId: open?.id ?? null, // משחק שעוד לא הסתיים
+      defaults: await getDefaults(env), // זמני ברירת המחדל שהמנהלת קבעה
       label: c.label,
       gamesLeft: c.max_games ? c.max_games - c.games_used : null,
       finished: !!c.finished, // נוצלו כל המשחקים – רק מסכי הסיום
@@ -1096,6 +1124,18 @@ async function adminRoutes(req, env, path, method) {
           : [env.DB.prepare('UPDATE codes SET deleted_at = ? WHERE code = ?').bind(now(), cm[1]), env.DB.prepare('DELETE FROM sessions WHERE code = ?').bind(cm[1])]
       );
       return json({ ok: true });
+    }
+  }
+
+  // זמני ברירת המחדל למשחק חדש
+  if (path === '/api/admin/defaults') {
+    if (method === 'GET') return json({ defaults: await getDefaults(env), factory: TIME_DEFAULTS });
+    if (method === 'PUT') {
+      const d = cleanDefaults((await body(req)).defaults || {});
+      await env.DB.prepare("INSERT INTO app_settings (key, value) VALUES ('defaults', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(JSON.stringify(d))
+        .run();
+      return json({ defaults: d });
     }
   }
 

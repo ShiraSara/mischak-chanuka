@@ -9,6 +9,8 @@ export function getTracks() {
   return cache;
 }
 export function resolveStyle(style, tracks) {
-  if (style && style !== 'auto') return style;
+  // מנגינה שנבחרה ועדיין קיימת ברשימה – נשארת; אחרת (או מנגינה מובנית כשיש מנגינות שהועלו) – הראשונה ברשימה
+  if (style?.startsWith('track:') && tracks.some((t) => 'track:' + t.id === style)) return style;
+  if (style && style !== 'auto' && !style.startsWith('track:') && !tracks.length) return style;
   return tracks[0] ? 'track:' + tracks[0].id : 'quiz';
 }

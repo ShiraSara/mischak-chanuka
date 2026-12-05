@@ -1,10 +1,22 @@
 export const DEFAULT_SETTINGS = { timerSec: 20, shuffle: false, allowSelfVote: true, autoReveal: false, showVoters: true, boardEvery: 8, autoPlay: true, resultsSec: 5, boardSec: 12, title: '', profiles: true };
 
-const BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
-const HOLDS = [5, 8, 12, 20];
-export const Q_TIMERS = [10, 15, 20, 30, 45, 60];
-export const REC_TIMER = 20; // זמן מומלץ לשאלה
-export const BOARD_SECS = [8, 12, 20, 30];
+// הרשימות כוללות תמיד גם את ערך ברירת המחדל שהמנהלת קבעה (אם הוא לא אחד מהכפתורים)
+const withValue = (list, v) => (v == null || list.includes(v) ? list : [...list, v].sort((a, b) => a - b));
+export let BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
+export let HOLDS = [5, 8, 12, 20];
+export let Q_TIMERS = [10, 15, 20, 30, 45, 60];
+export let REC_TIMER = 20; // זמן מומלץ לשאלה (= ברירת המחדל מהניהול)
+export let BOARD_SECS = [8, 12, 20, 30];
+// זמני ברירת המחדל שהמנהלת קבעה במסך הניהול (מגיעים מ-/api/me)
+export function setSiteDefaults(d) {
+  if (!d) return;
+  Object.assign(DEFAULT_SETTINGS, d);
+  REC_TIMER = d.timerSec;
+  Q_TIMERS = withValue(Q_TIMERS, d.timerSec);
+  HOLDS = withValue(HOLDS, d.resultsSec);
+  BOARD_SECS = withValue(BOARD_SECS, d.boardSec);
+  if (!BOARDS.some(([v]) => v === d.boardEvery)) BOARDS = [...BOARDS, [d.boardEvery, `כל ${d.boardEvery}`]].sort((a, b) => a[0] - b[0]);
+}
 
 import ThemePicker from '../lib/ThemePicker.jsx';
 import AudioSettings from './AudioSettings.jsx';

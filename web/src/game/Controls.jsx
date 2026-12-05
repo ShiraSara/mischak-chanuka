@@ -38,7 +38,8 @@ export default function Controls({ game, soundOn, audio, onAction, clockOffset }
       </div>
     );
   let main = [];
-  if (game.phase === 'lobby') main = [B('start', 'START ▶', 'primary big'), B('setup', 'חזרה להכנה', 'ghost')];
+  // כשאין עוד משחקים בקוד – אין חזרה להכנה (אי אפשר לערוך או ליצור משחק חדש)
+  if (game.phase === 'lobby') main = [B('start', 'START ▶', 'primary big'), game.gamesLeft !== 0 && B('setup', 'חזרה להכנה', 'ghost')];
   else if (game.phase === 'question')
     main = [
       B('reveal', 'הצגת התוצאות', 'primary big'),
