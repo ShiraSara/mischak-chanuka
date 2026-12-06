@@ -1,5 +1,29 @@
-// צלילים שנוצרים בדפדפן, בלי קבצים
+// צלילים שנוצרים בדפדפן. חריג אחד: מחיאות כפיים אמיתיות מקובץ (applause.mp3)
+import { music } from './music.js';
 let ctx = null;
+
+// מחיאות כפיים מוקלטות: מתנגנות כמה שניות, דועכות בסוף, והמנגינה נחלשת בינתיים.
+// אם הקובץ לא נטען (סינון אינטרנט וכו') – מחיאות כפיים מסונתזות במקום.
+const CLAP_SEC = { applause: 11, 'applause-board': 6, 'applause-short': 3.5 };
+function realApplause(kind, fallback) {
+  const sec = CLAP_SEC[kind];
+  try {
+    const a = new Audio('/applause.mp3');
+    a.volume = 1;
+    music.duckFor(sec * 1000 + 600);
+    a.play().catch(fallback);
+    a.addEventListener('error', fallback, { once: true });
+    const fadeAt = Math.max(0.5, sec - 1.5) * 1000;
+    setTimeout(() => {
+      const t = setInterval(() => {
+        a.volume = Math.max(0, a.volume - 0.07);
+        if (a.volume <= 0.01) (clearInterval(t), a.pause());
+      }, 100);
+    }, fadeAt);
+  } catch {
+    fallback();
+  }
+}
 let out = null; // מגביר משותף לכל הצלילים
 const SFX_BOOST = 2.4;
 function dest() {
@@ -15,6 +39,14 @@ function dest() {
 }
 
 export function playSound(kind) {
+  if (kind in CLAP_SEC && !kind.startsWith('synth-')) {
+    let done = false;
+    return realApplause(kind, () => {
+      if (done) return;
+      done = true;
+      playSound(kind === 'applause' ? 'synth-applause' : 'synth-applause-short');
+    });
+  }
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (kind === 'unlock') return;
@@ -58,8 +90,8 @@ export function playSound(kind) {
       note(196, 0, 0.95, 'square', 0.06);
     }
     // מחיאות כפיים: הרבה "כפיים" קצרות של רעש מסונן, בצפיפות שעולה ויורדת
-    if (kind === 'applause' || kind === 'applause-short') {
-      const len = kind === 'applause' ? 4.2 : 2.2;
+    if (kind === 'synth-applause' || kind === 'synth-applause-short') {
+      const len = kind === 'synth-applause' ? 4.2 : 2.2;
       const n = Math.floor(len * 70);
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate);
       const d = buf.getChannelData(0);

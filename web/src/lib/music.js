@@ -102,6 +102,14 @@ class Music {
     this.tension = Math.max(0, Math.min(1, t));
   }
 
+  // הנמכה זמנית של המנגינה (למשל בזמן מחיאות כפיים) – ואז חוזרת לעוצמה הרגילה
+  duckFor(ms, level = 0.25) {
+    if (!this.duck || !this.ctx) return;
+    clearTimeout(this.duckTimer);
+    this.duck.gain.setTargetAtTime(level, this.ctx.currentTime, 0.25);
+    this.duckTimer = setTimeout(() => this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.6), ms);
+  }
+
   setDucked(on) {
     if (this.duck) this.duck.gain.setTargetAtTime(on ? 0.4 : 1, this.ctx.currentTime, 0.15);
   }

@@ -152,6 +152,30 @@ export default function Game({ gameId, me, onExit, onLogout }) {
     api(`/api/games/${gameId}/profiles`, { method: 'POST', body: { prefetch: true } }).catch(() => prefetched.current.delete(key));
   }, [state, gameId]);
 
+  // הודעה קופצת כשמישהי מתחברת או מתנתקת: "אבא התחבר 😀" / "שרה התנתקה 🙁"
+  const [toasts, setToasts] = useState([]);
+  const connRef = useRef(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = new Map(state.players.map((p) => [p.num, p.connected]));
+    const prev = connRef.current;
+    connRef.current = now;
+    if (!prev) return; // בטעינה הראשונה – בלי הודעות על מי שכבר מחוברת
+    const fresh = [];
+    for (const p of state.players) {
+      if (!prev.has(p.num) || prev.get(p.num) === p.connected) continue;
+      const m = p.gender === 'm';
+      fresh.push({
+        id: `${p.num}-${Date.now()}-${Math.random()}`,
+        on: p.connected,
+        text: p.connected ? `${p.name} ${m ? 'התחבר' : 'התחברה'}` : `${p.name} ${m ? 'התנתק' : 'התנתקה'}`,
+      });
+    }
+    if (!fresh.length) return;
+    setToasts((t) => [...t, ...fresh].slice(-4));
+    for (const f of fresh) setTimeout(() => setToasts((t) => t.filter((x) => x.id !== f.id)), 4500);
+  }, [state]);
+
   const allConnected = !!state?.players.length && state.players.every((p) => p.connected);
   const audio = useGameAudio({ view, upcoming: state, shownScene, curtainClosed: curtain.closed, transitioning, clockOffset });
 
@@ -278,6 +302,16 @@ export default function Game({ gameId, me, onExit, onLogout }) {
         )}
       </div>
       {error && <div className="game-toast">⚠️ {error}</div>}
+      {toasts.length > 0 && (
+        <div className="conn-toasts" aria-live="polite">
+          {toasts.map((t) => (
+            <div key={t.id} className={`conn-toast ${t.on ? 'on' : 'off'}`}>
+              <span className="em">{t.on ? '😀' : '🙁'}</span>
+              {t.text}
+            </div>
+          ))}
+        </div>
+      )}
       {drawer && state && (
         <SettingsDrawer
           game={state.game}

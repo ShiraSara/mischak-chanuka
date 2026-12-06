@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AudioSettings from '../pages/AudioSettings.jsx';
 import ThemePicker from '../lib/ThemePicker.jsx';
 import { Q_TIMERS, REC_TIMER, BOARD_SECS } from '../pages/SettingsPanel.jsx';
+import { GenderToggle } from '../pages/PlayersEditor.jsx';
 
 const HOLDS = [5, 8, 12, 20];
 const BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
@@ -102,13 +103,15 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
 function PlayersSection({ players, max, live, onPlayer }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState('f');
   const [msg, setMsg] = useState('');
   const full = players.length >= max;
   const add = async () => {
     if (!name.trim()) return;
-    const ok = await onPlayer('add_player', { name, phone });
+    const ok = await onPlayer('add_player', { name, phone, gender });
     if (ok) {
-      setMsg(`✓ ${name.trim()} נוספה${live ? ' – משתתפת מהשאלה הבאה' : ''}`);
+      setMsg(`✓ ${name.trim()} ${gender === 'm' ? 'נוסף' : 'נוספה'}${live ? ` – ${gender === 'm' ? 'משתתף' : 'משתתפת'} מהשאלה הבאה` : ''}`);
+      setGender('f');
       setName('');
       setPhone('');
     }
@@ -125,6 +128,7 @@ function PlayersSection({ players, max, live, onPlayer }) {
             onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.name && onPlayer('rename', { num: p.num, name: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
           />
+          <GenderToggle value={p.gender} onChange={(g) => onPlayer('gender', { num: p.num, gender: g })} />
           <span className={`dot ${p.connected ? 'on' : ''}`} title={p.connected ? 'מחוברת' : 'לא מחוברת'} />
         </div>
       ))}
@@ -134,6 +138,7 @@ function PlayersSection({ players, max, live, onPlayer }) {
         <div className="dr-add">
           <input type="text" placeholder="שם" value={name} onChange={(e) => setName(e.target.value)} />
           <input type="tel" placeholder="טלפון" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <GenderToggle value={gender} onChange={setGender} />
           <button className="btn small primary" onClick={add}>
             + הוספה
           </button>

@@ -28,7 +28,7 @@ export default function Podium({ scores, compact = false, big = false }) {
           <div className="fast-card">
             <span className="bolt">⚡</span>
             <div>
-              <small>הכי מהירה</small>
+              <small>{fastest.gender === 'm' ? 'הכי מהיר' : 'הכי מהירה'}</small>
               <b>{fastest.name}</b>
               <small>ממוצע {fastest.avgSec} שניות להצבעה</small>
             </div>

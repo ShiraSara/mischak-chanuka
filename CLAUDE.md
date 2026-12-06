@@ -64,7 +64,7 @@ seker-game/
 ├── package.json              ← build / dev / deploy
 ├── vite.config.mjs           ← root=web, 3 entry points, outDir=dist
 ├── schema.sql                ← הסכמה המלאה (להתקנה חדשה)
-├── migrations/001..011       ← שינויי סכמה (כולם כבר הורצו local+remote)
+├── migrations/001..013       ← שינויי סכמה (כולם כבר הורצו local+remote)
 ├── scripts/build-assets.mjs  ← אורז את dist/ לתוך src/assets.js (base64)
 ├── src/                      ← צד שרת (Worker)
 │   ├── index.js              ← הכל: ראוטר, לוגיקת משחק, ניקוד, ימות, ניהול (~1100 שורות)
@@ -134,6 +134,7 @@ seker-game/
 | `009_bank_trash.sql` | טבלת `bank_trash` |
 | `010_codes_trash.sql` | `codes.deleted_at` |
 | `011_codes_banks.sql` | `codes.banks` – JSON מזהי מאגרים ("גרסאות") שהקוד פותח; NULL = כל הפעילים |
+| `013_players_gender.sql` | `players.gender` – `m`/`f` (NULL=נקבה). כפתור נ/ז (`GenderToggle` ב-`PlayersEditor`, גם ב-`SettingsDrawer` + פעולה `gender`). משפיע על הודעות התחברות, "הכי מהיר/ה", ו-prompt ה-AI (שדה gender לכל משתתף, ומשפטי גיבוי בזכר) |
 | `012_app_settings.sql` | `app_settings(key,value)` – כרגע רק `defaults`: זמני ברירת מחדל (`getDefaults`/`cleanDefaults`, `/api/admin/defaults`, מוחזר ב-`/api/me`; בלקוח `setSiteDefaults`. `Setup` טוען מחדש בכניסה לשלב ההגדרות ולא דורס זמן שהלקוחה בחרה – `touched`) |
 
 **כלל:** כל שינוי סכמה = קובץ מיגרציה חדש `0NN_name.sql` + עדכון `schema.sql` + עדכון הטבלה ב-README ובכאן, והרצה גם local וגם remote. הגדרות משחק חדשות – בתוך `settings` JSON (בלי מיגרציה), דרך `cleanSettings`.
@@ -224,6 +225,9 @@ npx wrangler d1 execute seker-game-db --remote --file migrations/0NN_x.sql -y   
 - הורדה בסוף: **רק סיכום PDF** (דירוג, מנצחת בכל שאלה, כרטיסי AI) – לא "כל התוצאות".
 - הנפשת כניסת שאלה (`.scene-q` ב-`style.css`): כותרת נוחתת+טשטוש→חדות+ברק, תשובות בזו אחר זו (`--i`). בלי letter-spacing באנימציה (משבש את FitBox).
 - מנגינות (KV `tracks`, 6/12): ☀️ קיץ שמח, 🎧 סט מנגינות קצבי (`djset`), 💡 קליל ויצירתי, 🕎 סט חנוכה (`hanukkah`). "דרמטי – מתח" הוסר מהרשימה (הקובץ נשאר). גיבויי רשימה: `hidden:tracks-backup-2026-12-05`, `hidden:tracks-backup-2026-12-06`. המובנות מוצגות רק כשאין אף מנגינה שהועלתה (`resolveStyle`).
+- הודעות התחברות/ניתוק (`conn-toasts` ב-`Game.jsx`): משווים `connected` בין poll ל-poll, לפי מין. מי שלא מחוברת – בלי מסגרת (`.lchip:not(.on)`, `.chip.off`).
+- מחיאות כפיים: קובץ אמיתי `web/public/applause.mp3` (מהבעלים, 15ש'), `playSound('applause'|'applause-board'|'applause-short')` מנגן 11/6/3.5ש' עם דעיכה ו-`music.duckFor` (הנמכת המנגינה). אם הקובץ נכשל – הסינתזה הישנה (`synth-applause`). `build-assets` אורז גם mp3.
+- טבלת המובילות: טקסט מוגדל מאוד (`.podium-wrap.big` בסוף `style.css`).
 - "דילוג" נקרא **"שאלה הבאה ←"**. כפתור עצירה/המשך בצד המסך, ועצירה מקפיאה גם את הטיימר.
 - 5 פלטות צבעים (powder ברירת מחדל, cherry, orchid, honey, vermilion) + מצב כהה (🌙). משתני CSS: `--c1..--c4`, `--ink`, `--surface`, `--text`, `--edge`, `--shadow`.
 - **מתגים כבויים** (`web/src/lib/features.js`): `imageImport`, `narrator`, `simulator`, `aiCheck` – הקוד נשאר, מוסתר. הבעלים ביקשה להשאיר כבויים.

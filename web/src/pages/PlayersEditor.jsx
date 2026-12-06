@@ -2,6 +2,16 @@ import { useRef, useState } from 'react';
 import { readPlayersFile, downloadTemplate } from '../lib/importPlayers.js';
 
 export const MAX_PLAYERS = 15;
+
+// כפתור זכר / נקבה: נ ורוד ⇄ ז כחול (ברירת מחדל – נקבה)
+export function GenderToggle({ value, onChange }) {
+  const m = value === 'm';
+  return (
+    <button type="button" className={`g-toggle ${m ? 'm' : 'f'}`} title={m ? 'זכר – ללחוץ כדי להחליף לנקבה' : 'נקבה – ללחוץ כדי להחליף לזכר'} onClick={() => onChange(m ? 'f' : 'm')}>
+      {m ? 'ז' : 'נ'}
+    </button>
+  );
+}
 const START_ROWS = 5;
 
 export const emptyPlayers = () => Array.from({ length: START_ROWS }, () => ({ name: '', phone: '' }));
@@ -72,7 +82,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
       <div className="su-card-head">
         <div>
           <h2>מי משתתפת?</h2>
-          <p>כל אחת מקבלת מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותה לבד כשהיא מתקשרת.</p>
+          <p>כל אחת מקבלת מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותה לבד כשהיא מתקשרת. משחק משפחתי? לוחצים על <b className="g-hint f">נ</b> כדי להחליף ל-<b className="g-hint m">ז</b> – והמשחק וה-AI ידברו אליו בלשון זכר.</p>
         </div>
         <span className="su-count">
           {named} / {max}
@@ -95,7 +105,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
         {players.map((p, i) => (
           <div className="su-player" key={i}>
             <span className="num">{i + 1}</span>
-            <div className="su-field">
+            <div className="su-field name">
               <span className="ic">👤</span>
               <input
                 type="text"
@@ -104,6 +114,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
                 onChange={(e) => update(i, 'name', e.target.value)}
                 onKeyDown={(e) => onKey(e, i, 'name')}
               />
+              <GenderToggle value={p.gender} onChange={(g) => update(i, 'gender', g)} />
             </div>
             <div className={`su-field phone ${phoneBad(p.phone) ? 'bad' : ''}`}>
               <span className="ic">📞</span>

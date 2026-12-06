@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS players (
   name TEXT NOT NULL,
   phone TEXT,
   last_seen INTEGER,
+  gender TEXT,                 -- m = זכר, f/NULL = נקבה
   PRIMARY KEY (game_id, num)
 );
 CREATE INDEX IF NOT EXISTS players_phone ON players(phone);

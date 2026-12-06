@@ -9,7 +9,7 @@ export default function BoardView({ state, soundOn }) {
   useEffect(() => {
     if (soundOn) {
       playSound('fanfare');
-      setTimeout(() => playSound('applause-short'), 500);
+      setTimeout(() => playSound('applause-board'), 500);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

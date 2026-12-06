@@ -342,6 +342,7 @@ async function gameState(env, g) {
       name: p.name,
       hasPhone: !!p.phone,
       phone: p.phone || '',
+      gender: p.gender === 'm' ? 'm' : 'f', // זכר / נקבה – ללשון בהודעות ובכרטיסי ה-AI
       connected: !!p.last_seen && now() - p.last_seen < CONNECTED_MS,
       voted: voted.has(p.num),
     })),
@@ -393,7 +394,7 @@ async function computeScores(env, g, players, uptoIndex) {
   const { results: rounds } = await env.DB.prepare('SELECT q_index, started_at, players FROM rounds WHERE game_id = ?').bind(g.id).all();
   const startOf = new Map(rounds.map((r) => [r.q_index, r.started_at]));
   const uptoOf = new Map(rounds.map((r) => [r.q_index, r.players]));
-  const score = new Map(players.map((p) => [p.num, { num: p.num, name: p.name, points: 0, hits: 0, times: [] }]));
+  const score = new Map(players.map((p) => [p.num, { num: p.num, name: p.name, gender: p.gender === 'm' ? 'm' : 'f', points: 0, hits: 0, times: [] }]));
 
   for (let i = 0; i <= uptoIndex; i++) {
     const qv = votes.filter((v) => v.q_index === i);
@@ -418,6 +419,7 @@ async function computeScores(env, g, players, uptoIndex) {
   const list = [...score.values()].map((s) => ({
     num: s.num,
     name: s.name,
+    gender: s.gender,
     points: s.points,
     hits: s.hits,
     answered: s.times.length,
@@ -583,6 +585,11 @@ async function gameAction(env, g, action, payload = {}) {
       await env.DB.prepare('UPDATE players SET name = ? WHERE game_id = ? AND num = ?').bind(name, g.id, Number(payload.num)).run();
       break;
     }
+    // זכר / נקבה – משנה את הלשון בהודעות ובכרטיסי ה-AI
+    case 'gender': {
+      await env.DB.prepare('UPDATE players SET gender = ? WHERE game_id = ? AND num = ?').bind(payload.gender === 'm' ? 'm' : 'f', g.id, Number(payload.num)).run();
+      break;
+    }
     // הוספת משתתפת באמצע המשחק (מקבלת את המספר הבא; משתתפת בשאלות שמתחילות מעכשיו)
     case 'add_player': {
       const name = String(payload.name || '').trim().slice(0, 40);
@@ -593,7 +600,7 @@ async function gameAction(env, g, action, payload = {}) {
       if (list.length >= maxPlayersOf(code)) return `אפשר עד ${maxPlayersOf(code)} משתתפות במשחק`;
       if (phone && list.some((p) => p.phone === phone)) return 'המספר הזה כבר רשום במשחק';
       const num = list.reduce((m, p) => Math.max(m, p.num), 0) + 1;
-      await env.DB.prepare('INSERT INTO players (game_id, num, name, phone) VALUES (?, ?, ?, ?)').bind(g.id, num, name, phone || null).run();
+      await env.DB.prepare('INSERT INTO players (game_id, num, name, phone, gender) VALUES (?, ?, ?, ?, ?)').bind(g.id, num, name, phone || null, payload.gender === 'm' ? 'm' : 'f').run();
       break;
     }
     // שינוי הגדרות באמצע המשחק (מהפאנל הצדדי)
@@ -925,7 +932,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
     const questions = cleanQuestions(b.questions);
     if (!questions.length) return err('צריך לבחור לפחות שאלה אחת');
     const players = (Array.isArray(b.players) ? b.players : [])
-      .map((p) => ({ name: String(p.name || '').trim().slice(0, 40), phone: normPhone(p.phone) }))
+      .map((p) => ({ name: String(p.name || '').trim().slice(0, 40), phone: normPhone(p.phone), gender: p.gender === 'm' ? 'm' : 'f' }))
       .filter((p) => p.name);
     if (players.length < 2) return err('צריך לפחות 2 משתתפות');
     if (players.length > maxPlayersOf(c)) return err(`בקוד הזה אפשר עד ${maxPlayersOf(c)} משתתפות`);
@@ -952,7 +959,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
     const id = r.id;
     // אותו טלפון במשחק ישן שעוד פתוח – סוגרים את הישן כדי שהזיהוי יהיה חד-משמעי
     const stmts = players.map((p, i) =>
-      env.DB.prepare('INSERT INTO players (game_id, num, name, phone) VALUES (?, ?, ?, ?)').bind(id, i + 1, p.name, p.phone || null)
+      env.DB.prepare('INSERT INTO players (game_id, num, name, phone, gender) VALUES (?, ?, ?, ?, ?)').bind(id, i + 1, p.name, p.phone || null, p.gender)
     );
     stmts.push(env.DB.prepare('UPDATE codes SET games_used = games_used + 1 WHERE code = ?').bind(c.code));
     stmts.push(
