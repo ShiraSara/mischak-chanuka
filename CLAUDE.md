@@ -193,6 +193,7 @@ npx wrangler deploy               # בסשן ענן של Claude: export CLOUDFLA
 npx wrangler d1 execute seker-game-db --remote --file migrations/0NN_x.sql -y   # רק אם יש מיגרציה חדשה
 ```
 - אתר חי: https://seker-game.seker-game.workers.dev (ניהול: `/admin.html`).
+- **לפני פריסה – לבדוק שאין משחק חי** (`SELECT id, phase, updated_at FROM games WHERE status='live' AND updated_at > now-10min`). ב-10/12 פריסה באמצע משחק ניתקה שיחה אחת (משתתפת חזרה תוך 20 שניות; המשחק עצמו לא נפגע). אם יש משחק – לחכות שיסתיים.
 - הבעלים בודקת על האתר החי – **אחרי שינוי שאושר/התבקש: build → commit → push → deploy**, ולדווח לה.
 - העלאת מנגינה ל-KV מהשורה: `npx wrangler kv key put --namespace-id=bbab9482ee5e4e3b96d2793194df4e07 --remote "track:<id>" --path file.mp3 --metadata '{...}'` (בדרך כלל דרך מסך הניהול).
 
