@@ -107,7 +107,7 @@ export class AiError extends Error {}
 export const aiEnabled = (env) => !!env.GEMINI_API_KEY;
 
 // קריאה כללית ל-Gemini שמחזירה JSON לפי סכמה – עם ניסיונות חוזרים ודגמים חלופיים כשיש עומס
-export async function generateJson(env, { parts, system, schema, maxOutputTokens = 8192, what = 'להשלים את הבקשה', fast = false }) {
+export async function generateJson(env, { parts, system, schema, maxOutputTokens = 8192, what = 'להשלים את הבקשה', fast = false, temperature }) {
   if (!aiEnabled(env)) throw new AiError('ה-AI לא הופעל באתר (חסר מפתח Gemini)');
   const ai = new GoogleGenAI({
     apiKey: env.GEMINI_API_KEY,
@@ -116,6 +116,7 @@ export async function generateJson(env, { parts, system, schema, maxOutputTokens
   const config = { systemInstruction: system, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens };
   // fast: בלי "חשיבה" לפני התשובה – הרבה יותר מהיר, ומספיק למשפטים קצרים
   if (fast) config.thinkingConfig = { thinkingBudget: 0 };
+  if (temperature != null) config.temperature = temperature;
   const models = await chooseModels(ai, env);
   if (!models.length) throw new AiError('לא נמצא דגם Gemini זמין למפתח הזה – צריך לבדוק את המפתח ב-AI Studio');
 
