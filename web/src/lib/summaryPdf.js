@@ -26,7 +26,7 @@ export function printSummary(state, profiles = null) {
     .join('');
   const cards = (profiles || [])
     .map(
-      (p) => `<div class="card"><b>${esc(p.name)}</b>${p.titles?.length ? `<span class="t">👑 ${esc(p.titles.join(' · '))}</span>` : ''}<p>${esc(p.sentence)}</p></div>`
+      (p) => `<div class="card"><b>${esc(p.name)}</b>${p.titles?.length ? `<span class="t">👑 ${esc(p.titles.join(' · '))}</span>` : ''}<p style="white-space:pre-line">${esc(p.sentence)}</p></div>`
     )
     .join('');
 

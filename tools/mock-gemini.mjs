@@ -22,7 +22,7 @@ http.createServer((req, res) => {
     const j = JSON.parse(body || '{}');
     const txt = j.contents[0].parts.map((p) => p.text || '').join('\n');
     const data = JSON.parse(txt.slice(txt.indexOf('[')));
-    const out = { profiles: data.map((d) => ({ num: d.num, sentence: S[d.name] || `${d.name} – כוכבת 🌟` })) };
+    const out = { profiles: data.map((d) => ({ num: d.num, sentence: d.profile?.length ? `תעודת זהות: ${d.name}\nמאפיינים: דברנית, חיה בזמן משלה, פוסלת הכול\nסימן היכר: "אני בדרך" כשהיא עוד בפיג'מה\nהערות: הוועדה מבקשת לעדכן את השעון 🙈` : (S[d.name] || `${d.name} – כוכבת 🌟`) })) };
     res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(out) }] }, finishReason: 'STOP' }] }));
   });
 }).listen(9998);

@@ -3,7 +3,7 @@ import { api } from '../lib/api.js';
 import { playSound } from '../lib/sound.js';
 import Confetti from './Confetti.jsx';
 
-const AUTO_MS = 9000;
+const AUTO_MS = 13000; // כרטיסים של עד 40 מילים – צריך זמן לקרוא ולצחוק
 
 // "אז מה למדתי עלייך?" – כרטיס אישי לכל משתתפת. עובר לבד, ובסוף חוזר למסך המנצחת.
 export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone = onClose }) {
@@ -20,7 +20,22 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone =
         if (!alive) return;
         setData(d);
         // הוצגה טיוטה – הגרסה המעודכנת עוד נכתבת ברקע; מחליפים בשקט כשהיא מוכנה
-        if (d.draft) setTimeout(() => load().then((x) => alive && !x.draft && setData(x)).catch(() => {}), 7000);
+        // (כמה ניסיונות – כרטיסים ארוכים לוקחים ל-AI קצת יותר זמן)
+        if (d.draft) {
+          let tries = 0;
+          const retry = () =>
+            setTimeout(() => {
+              if (!alive) return;
+              load()
+                .then((x) => {
+                  if (!alive) return;
+                  if (!x.draft) setData(x);
+                  else if (++tries < 6) retry();
+                })
+                .catch(() => ++tries < 6 && retry());
+            }, 6000);
+          retry();
+        }
       })
       .catch((e) => alive && setError(e.message));
     return () => {
@@ -105,7 +120,7 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone =
               <span className="pf-title soft">🕵️‍♀️ אלופת ההפתעות</span>
             </div>
           )}
-          <div className="pf-sentence">“{p.sentence}”</div>
+          <div className={`pf-sentence${p.sentence.length > 110 ? ' long' : ''}`}>{p.sentence}</div>
           <Confetti />
         </div>
       )}
