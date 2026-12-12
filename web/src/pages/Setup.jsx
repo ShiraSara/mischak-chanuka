@@ -1,16 +1,16 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api, shuffle, withId } from '../lib/api.js';
 import PlayersEditor, { emptyPlayers } from './PlayersEditor.jsx';
-import { estimateMinutes, fmtMinutes } from '../lib/gameLength.js';
 import QuestionsEditor from './QuestionsEditor.jsx';
 import SettingsPanel, { DEFAULT_SETTINGS, setSiteDefaults } from './SettingsPanel.jsx';
 import './setup.css';
 import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
 import ThemePicker from '../lib/ThemePicker.jsx';
+import { setMale, w } from '../lib/words.js';
 
-const STEPS = [
-  { title: 'משתתפות', icon: '👥' },
+const STEPS = () => [
+  { title: w('משתתפות', 'משתתפים'), icon: '👥' },
   { title: 'שאלות', icon: '❓' },
   { title: 'הגדרות', icon: '⚙️' },
 ];
@@ -72,6 +72,10 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
     setTrash([]);
   };
 
+  // גרסה למשפחות: המאגר שנבחר מסומן "לשון זכר" (או שכל הגרסאות של הקוד כאלה)
+  const male = banks.find((b) => b.id === bankId)?.male ?? !!me?.male;
+  setMale(male);
+
   const filled = players.filter((p) => p.name.trim());
   const chosen = questions.filter((q) => q.on && q.text.trim());
 
@@ -82,7 +86,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
   };
 
   const validate = () => {
-    if (filled.length < 2) return [0, 'צריך לפחות 2 משתתפות'];
+    if (filled.length < 2) return [0, w('צריך לפחות 2 משתתפות', 'צריך לפחות 2 משתתפים')];
     const digits = filled.map((p) => p.phone.replace(/\D/g, '')).filter(Boolean);
     if (digits.some((d) => d.length < 9 || d.length > 12)) return [0, 'יש מספר טלפון לא תקין'];
     if (new Set(digits).size !== digits.length) return [0, 'אותו מספר טלפון מופיע פעמיים'];
@@ -102,11 +106,14 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
     setBusy(true);
     try {
       // השאלות מסודרות לפי נושאים (בסדר שבו הנושאים מופיעים); ערבוב – בתוך כל נושא
+      // "ערבוב בין הנושאים" – כל השאלות מעורבבות יחד (בלי מסך "נושא חדש" בכל מעבר)
       const topics = [...new Set(chosen.map((q) => q.topic || ''))];
-      const qs = topics.flatMap((t) => {
-        const inTopic = chosen.filter((q) => (q.topic || '') === t);
-        return settings.shuffle ? shuffle(inTopic) : inTopic;
-      });
+      const qs = settings.mixTopics
+        ? shuffle(chosen).map((q) => ({ ...q, topic: '' }))
+        : topics.flatMap((t) => {
+            const inTopic = chosen.filter((q) => (q.topic || '') === t);
+            return settings.shuffle ? shuffle(inTopic) : inTopic;
+          });
       const r = await api('/api/games', {
         method: 'POST',
         body: {
@@ -123,6 +130,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
             boardSec: Number(settings.boardSec) || 12,
             title: settings.title || '',
             profiles: settings.profiles !== false,
+            male,
           },
         },
       });
@@ -137,8 +145,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
   const sub = me
     ? (me.label ? me.label + ' · ' : '') + (me.gamesLeft == null ? 'ללא הגבלת משחקים' : `נותרו ${me.gamesLeft} משחקים בקוד`)
     : '';
-  const minutesText = fmtMinutes(estimateMinutes(chosen, settings));
-  const stepInfo = [`${filled.length} משתתפות`, `${chosen.length} שאלות`, `כ-${minutesText}`];
+  const stepInfo = [`${filled.length} ${w('משתתפות', 'משתתפים')}`, `${chosen.length} שאלות`, `${Number(settings.timerSec) || 0} שניות לשאלה`];
 
   return (
     <div className="su">
@@ -170,7 +177,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
       </header>
 
       <nav className="su-steps">
-        {STEPS.map((s, i) => (
+        {STEPS().map((s, i) => (
           <Fragment key={i}>
             {i > 0 && <span className="su-line" />}
             <button className={`su-step ${step === i ? 'active' : ''} ${step > i ? 'done' : ''}`} onClick={() => go(i)}>
@@ -202,7 +209,7 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
           />
         )}
         {step === 2 && (
-          <SettingsPanel settings={settings} setSettings={setSettings} playersCount={filled.length} questionsCount={chosen.length} minutesText={minutesText} />
+          <SettingsPanel settings={settings} setSettings={setSettings} playersCount={filled.length} questionsCount={chosen.length} />
         )}
       </main>
 

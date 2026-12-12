@@ -3,6 +3,7 @@ import AudioSettings from '../pages/AudioSettings.jsx';
 import ThemePicker from '../lib/ThemePicker.jsx';
 import { Q_TIMERS, REC_TIMER, BOARD_SECS } from '../pages/SettingsPanel.jsx';
 import { GenderToggle } from '../pages/PlayersEditor.jsx';
+import { w } from '../lib/words.js';
 
 const HOLDS = [5, 8, 12, 20];
 const BOARDS = [[0, 'בלי'], [5, 'כל 5'], [8, 'כל 8'], [10, 'כל 10']];
@@ -55,13 +56,13 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
       <aside className="drawer" role="dialog" aria-label="הגדרות המשחק">
         <div className="drawer-head">
           <h2>⚙️ הגדרות</h2>
-          <span className="muted">{saving ? 'שומרת…' : 'כל שינוי נכנס לתוקף מיד'}</span>
+          <span className="muted">{saving ? 'שומר…' : 'כל שינוי נכנס לתוקף מיד'}</span>
           <button className="su-x" title="סגירה" onClick={onClose}>
             ✕
           </button>
         </div>
 
-        <h3 className="drawer-sec">👥 משתתפות</h3>
+        <h3 className="drawer-sec">👥 {w('משתתפות', 'משתתפים')}</h3>
         <PlayersSection players={players} max={game.maxPlayers || 15} live={game.phase !== 'lobby'} onPlayer={onPlayer} />
 
         <h3 className="drawer-sec">🎮 המשחק</h3>
@@ -81,9 +82,9 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
           {row('🏆 טבלת מובילות', '', <Chips value={s.boardEvery} options={BOARDS} onChange={(v) => set({ boardEvery: v })} />)}
           {s.boardEvery > 0 &&
             row('⏱ זמן הצגת הטבלה', '', <Chips value={s.boardSec || 12} options={BOARD_SECS.map((t) => [t, `${t} שנ׳`])} onChange={(v) => set({ boardSec: v })} />)}
-          {row('🙋‍♀️ מותר להצביע לעצמך', '', <Switch checked={s.allowSelfVote} onChange={(v) => set({ allowSelfVote: v })} />)}
-          {row('✨ "מה למדתי עלייך?" בסוף', 'כרטיס אישי לכל משתתפת', <Switch checked={s.profiles !== false} onChange={(v) => set({ profiles: v })} />)}
-          {row('✅ להראות מי כבר הצביעה', '', <Switch checked={s.showVoters} onChange={(v) => set({ showVoters: v })} />)}
+          {row(w('🙋‍♀️ מותר להצביע לעצמך', '🙋‍♂️ מותר להצביע לעצמך'), '', <Switch checked={s.allowSelfVote} onChange={(v) => set({ allowSelfVote: v })} />)}
+          {row(w('✨ "מה למדתי עלייך?" בסוף', '✨ "מה למדתי עליך?" בסוף'), w('כרטיס אישי לכל משתתפת', 'כרטיס אישי לכל משתתף'), <Switch checked={s.profiles !== false} onChange={(v) => set({ profiles: v })} />)}
+          {row(w('✅ להראות מי כבר הצביעה', '✅ להראות מי כבר הצביע'), '', <Switch checked={s.showVoters} onChange={(v) => set({ showVoters: v })} />)}
         </div>
 
         <h3 className="drawer-sec">🔊 שמע</h3>
@@ -99,12 +100,13 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
   );
 }
 
-// שינוי שמות והוספת משתתפות – גם אחרי שהמשחק התחיל
+// שינוי שמות וטלפונים, החלפה, הסרה והוספת משתתפות – גם אחרי שהמשחק התחיל
 function PlayersSection({ players, max, live, onPlayer }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('f');
   const [msg, setMsg] = useState('');
+  const [askDel, setAskDel] = useState(null);
   const full = players.length >= max;
   const add = async () => {
     if (!name.trim()) return;
@@ -125,15 +127,41 @@ function PlayersSection({ players, max, live, onPlayer }) {
             type="text"
             defaultValue={p.name}
             key={p.num + p.name}
+            title="שם"
             onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.name && onPlayer('rename', { num: p.num, name: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
           />
+          <input
+            type="tel"
+            className="ltr dr-phone"
+            placeholder="טלפון"
+            defaultValue={p.phone}
+            key={'ph' + p.num + p.phone}
+            title="מספר טלפון"
+            onBlur={(e) => e.target.value.trim() !== p.phone && onPlayer('phone', { num: p.num, phone: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+          />
           <GenderToggle value={p.gender} onChange={(g) => onPlayer('gender', { num: p.num, gender: g })} />
-          <span className={`dot ${p.connected ? 'on' : ''}`} title={p.connected ? 'מחוברת' : 'לא מחוברת'} />
+          <span className={`dot ${p.connected ? 'on' : ''}`} title={p.connected ? w('מחוברת', 'מחובר') : w('לא מחוברת', 'לא מחובר')} />
+          {askDel === p.num ? (
+            <span className="dr-ask">
+              להסיר?
+              <button className="btn small danger" onClick={() => (setAskDel(null), onPlayer('remove_player', { num: p.num }))}>
+                כן
+              </button>
+              <button className="btn small ghost" onClick={() => setAskDel(null)}>
+                לא
+              </button>
+            </span>
+          ) : (
+            <button className="dr-del" title="הסרה מהמשחק" onClick={() => setAskDel(p.num)}>
+              🗑️
+            </button>
+          )}
         </div>
       ))}
       {full ? (
-        <p className="muted">הגעתן למקסימום של {max} משתתפות במשחק.</p>
+        <p className="muted">{w(`הגעתן למקסימום של ${max} משתתפות במשחק.`, `הגעתם למקסימום של ${max} משתתפים במשחק.`)}</p>
       ) : (
         <div className="dr-add">
           <input type="text" placeholder="שם" value={name} onChange={(e) => setName(e.target.value)} />
@@ -146,7 +174,7 @@ function PlayersSection({ players, max, live, onPlayer }) {
       )}
       {msg && <p className="muted">{msg}</p>}
       <p className="muted dr-note">
-        {players.length} מתוך {max} · שם משתנה כשיוצאים מהשדה. משתתפת חדשה מקבלת את המספר הבא, ומתקשרת מהטלפון שנרשם.
+        {players.length} מתוך {max} · שם וטלפון משתנים כשיוצאים מהשדה. {w('להחלפת משתתפת – כותבים שם וטלפון חדשים באותה שורה. הסרה מוחקת את ההצבעות והנקודות שלה, והמספרים של האחרות לא משתנים.', 'להחלפת משתתף – כותבים שם וטלפון חדשים באותה שורה. הסרה מוחקת את ההצבעות והנקודות שלו, והמספרים של האחרים לא משתנים.')}
       </p>
     </div>
   );

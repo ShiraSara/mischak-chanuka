@@ -1,4 +1,4 @@
-export const DEFAULT_SETTINGS = { timerSec: 20, shuffle: false, allowSelfVote: true, autoReveal: false, showVoters: true, boardEvery: 8, autoPlay: true, resultsSec: 5, boardSec: 12, title: '', profiles: true };
+export const DEFAULT_SETTINGS = { timerSec: 20, shuffle: false, mixTopics: false, allowSelfVote: true, autoReveal: false, showVoters: true, boardEvery: 8, autoPlay: true, resultsSec: 5, boardSec: 12, title: '', profiles: true };
 
 // הרשימות כוללות תמיד גם את ערך ברירת המחדל שהמנהלת קבעה (אם הוא לא אחד מהכפתורים)
 const withValue = (list, v) => (v == null || list.includes(v) ? list : [...list, v].sort((a, b) => a - b));
@@ -20,6 +20,7 @@ export function setSiteDefaults(d) {
 
 import ThemePicker from '../lib/ThemePicker.jsx';
 import AudioSettings from './AudioSettings.jsx';
+import { w } from '../lib/words.js';
 
 
 function Switch({ checked, onChange }) {
@@ -32,7 +33,7 @@ function Switch({ checked, onChange }) {
 }
 
 // שלב 3: הגדרות + סיכום לפני יצירת המשחק
-export default function SettingsPanel({ settings, setSettings, playersCount, questionsCount, minutesText }) {
+export default function SettingsPanel({ settings, setSettings, playersCount, questionsCount }) {
   const set = (k, v) => setSettings({ ...settings, [k]: v });
   const row = (k, title, desc) => (
     <div className="su-set-row">
@@ -73,7 +74,7 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
         <div className="su-set-row">
           <div>
             <b>⏳ זמן לכל שאלה</b>
-            <small>כמה זמן השאלה והתשובות מוצגות כדי שכולן יספיקו להקיש. מומלץ {REC_TIMER} שניות. (שאלה שהגדרת לה זמן משלה – נשארת עם הזמן שלה)</small>
+            <small>{w('כמה זמן השאלה והתשובות מוצגות כדי שכולן יספיקו להקיש.', 'כמה זמן השאלה והתשובות מוצגות כדי שכולם יספיקו להקיש.')} מומלץ {REC_TIMER} שניות. ({w('שאלה שהגדרת לה זמן משלה', 'שאלה שהגדרתם לה זמן משלה')} – נשארת עם הזמן שלה)</small>
           </div>
           <div className="su-timer">
             {Q_TIMERS.map((t) => (
@@ -86,7 +87,7 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
         <div className="su-set-row">
           <div>
             <b>🏆 טבלת מובילות</b>
-            <small>ניקוד למי שמצביעה כמו הרוב ובונוס למהירות – ומדי כמה שאלות מציגים מי מובילה ומי הכי מהירה</small>
+            <small>{w('ניקוד למי שמצביעה כמו הרוב ובונוס למהירות – ומדי כמה שאלות מציגים מי מובילה ומי הכי מהירה', 'ניקוד למי שמצביע כמו הרוב ובונוס למהירות – ומדי כמה שאלות מציגים מי מוביל ומי הכי מהיר')}</small>
           </div>
           <div className="su-timer">
             {BOARDS.map(([v, l]) => (
@@ -120,12 +121,13 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
           <ThemePicker />
         </div>
         {row('shuffle', '🔀 ערבוב סדר השאלות', 'בתוך כל נושא – השאלות יופיעו בסדר אקראי')}
-        {row('profiles', '✨ "אז מה למדתי עלייך?" בסוף המשחק', 'כרטיס אישי לכל משתתפת עם משפט שנון שה-AI כותב לפי מה שהקבוצה בחרה בה')}
+        {row('mixTopics', '🎲 ערבוב בין הנושאים', 'כל השאלות מכל הנושאים מעורבבות יחד – בלי לשחק נושא אחרי נושא')}
+        {row('profiles', w('✨ "אז מה למדתי עלייך?" בסוף המשחק', '✨ "אז מה למדתי עליך?" בסוף המשחק'), w('כרטיס אישי לכל משתתפת עם משפט שנון שה-AI כותב לפי מה שהקבוצה בחרה בה', 'כרטיס אישי לכל משתתף עם משפט שנון שה-AI כותב לפי מה שהקבוצה בחרה בו'))}
         {row('allowSelfVote', '🙋‍♀️ מותר להצביע לעצמך', 'כשהתשובות הן שמות – אפשר לבחור גם בעצמך')}
         {row(
           'autoPlay',
           '⏩ משחק אוטומטי',
-          'כשהזמן של השאלה נגמר (או כשכולן הצביעו) התוצאות מוצגות לבד, ואחרי כמה שניות עוברים לשאלה הבאה'
+          w('כשהזמן של השאלה נגמר (או כשכולן הצביעו) התוצאות מוצגות לבד, ואחרי כמה שניות עוברים לשאלה הבאה', 'כשהזמן של השאלה נגמר (או כשכולם הצביעו) התוצאות מוצגות לבד, ואחרי כמה שניות עוברים לשאלה הבאה')
         )}
         {settings.autoPlay && (
           <div className="su-set-row">
@@ -142,21 +144,17 @@ export default function SettingsPanel({ settings, setSettings, playersCount, que
             </div>
           </div>
         )}
-        {row('showVoters', '✅ להראות מי כבר הצביעה', 'על המסך יופיע מי הצביעה – בלי לגלות מה היא בחרה')}
+        {row('showVoters', w('✅ להראות מי כבר הצביעה', '✅ להראות מי כבר הצביע'), w('על המסך יופיע מי הצביעה – בלי לגלות מה היא בחרה', 'על המסך יופיע מי הצביע – בלי לגלות מה הוא בחר'))}
       </div>
 
       <div className="su-summary">
         <div>
           <b>{playersCount}</b>
-          <span>משתתפות</span>
+          <span>{w('משתתפות', 'משתתפים')}</span>
         </div>
         <div>
           <b>{questionsCount}</b>
           <span>שאלות</span>
-        </div>
-        <div>
-          <b>{minutesText}</b>
-          <span>משך משוער (הטיימר של כל שאלה לפי המאגר)</span>
         </div>
       </div>
     </div>

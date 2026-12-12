@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { playSound } from '../lib/sound.js';
 import Confetti from './Confetti.jsx';
+import { w } from '../lib/words.js';
 
 const AUTO_MS = 13000; // כרטיסים של עד 40 מילים – צריך זמן לקרוא ולצחוק
 
@@ -77,9 +78,9 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone =
   if (!data)
     return (
       <div className="pf-wrap">
-        <div className="q-title">✨ אז מה למדתי עלייך?</div>
+        <div className="q-title">✨ {w('אז מה למדתי עלייך?', 'אז מה למדתי עליך?')}</div>
         <div className="pf-loading">
-          ✍️ כותבות עליכן משהו<span className="dots" />
+          ✍️ {w('כותבות עליכן משהו', 'כותבים עליכם משהו')}<span className="dots" />
         </div>
       </div>
     );
@@ -88,7 +89,7 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone =
     <div className="pf-wrap">
       <div className="pf-top">
         <span className="q-counter">
-          ✨ מה למדתי עלייך? · {i + 1} מתוך {list.length}
+          ✨ {w('מה למדתי עלייך?', 'מה למדתי עליך?')} · {i + 1} מתוך {list.length}
         </span>
         <span className="grow" />
         {onPdf && (
@@ -127,7 +128,7 @@ export default function ProfilesShow({ gameId, onPdf, soundOn, onClose, onDone =
 
       <div className="pf-nav">
         <button className="btn" disabled={i === 0} onClick={() => (setAuto(false), setI(i - 1))}>
-          → הקודמת
+          → {w('הקודמת', 'הקודם')}
         </button>
         <div className="pf-dots">
           {list.map((x, j) => (

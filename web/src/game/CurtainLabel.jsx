@@ -2,6 +2,7 @@ import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
 import { useEffect, useState } from 'react';
 import { playSound } from '../lib/sound.js';
+import { w } from '../lib/words.js';
 
 export const COUNTDOWN_FROM = 3;
 // ספירה לאחור לפני מסך המנצחות: "ועכשיו – למנצחות!" ואז 3, 2, 1
@@ -25,7 +26,7 @@ function WinnersCountdown({ soundOn }) {
 }
 
 // מה שמופיע על ה"דלתות" כשהן סגורות
-export default function CurtainLabel({ label, state, onStart, soundOn }) {
+export default function CurtainLabel({ label, state, onStart, soundOn, phoneInfo }) {
   if (!label) return null;
   if (label.kind === 'lobby' && state) {
     const g = state.game;
@@ -46,7 +47,21 @@ export default function CurtainLabel({ label, state, onStart, soundOn }) {
           ))}
         </div>
         <div className="curtain-sub small">
-          {conn === state.players.length ? '✓ כולן מחוברות!' : `${conn} מתוך ${state.players.length} מחוברות`}
+          {conn === state.players.length ? w('✓ כולן מחוברות!', '✓ כולם מחוברים!') : `${conn} מתוך ${state.players.length} ${w('מחוברות', 'מחוברים')}`}
+        </div>
+        <div className="lobby-howto">
+          <b className="lh-title">📋 לפני שמתחילים</b>
+          <ol>
+            <li>
+              ☎ {w('מתקשרות', 'מתקשרים')} ל-<b className="ltr">{phoneInfo || 'מספר המשחק'}</b> מהטלפון {w('שנרשמתן איתו', 'שנרשמתם איתו')}
+            </li>
+            <li>⏳ ההתחברות לוקחת בערך 30 שניות – {w('חכו ואל תנתקו', 'חכו ואל תנתקו')} את הטלפון</li>
+            <li>
+              ☝️ מצביעים: {w('מקישות', 'מקישים')} את המספר ואחריו <b>סולמית #</b>
+            </li>
+            <li>⚙️ הגדרות באמצע המשחק (שמות, טלפונים, זמנים, מנגינה) – בכפתור ⚙️ בפינה למטה</li>
+            <li>📄 בסוף המשחק אפשר להוריד PDF עם כל התוצאות</li>
+          </ol>
         </div>
         {onStart && (
           <button className="btn start-btn" onClick={onStart}>
@@ -54,7 +69,7 @@ export default function CurtainLabel({ label, state, onStart, soundOn }) {
           </button>
         )}
         {g.settings.boardEvery > 0 && (
-          <div className="curtain-sub small">🏆 מי שמצביעה כמו הרוב – וגם מהר – צוברת נקודות!</div>
+          <div className="curtain-sub small">{w('🏆 מי שמצביעה כמו הרוב – וגם מהר – צוברת נקודות!', '🏆 מי שמצביע כמו הרוב – וגם מהר – צובר נקודות!')}</div>
         )}
       </>
     );

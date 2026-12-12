@@ -146,10 +146,15 @@ export default function BankPanel({ pw }) {
     return last < 0 ? [...list, ...items] : [...list.slice(0, last + 1), ...items, ...list.slice(last + 1)];
   };
 
+  // שאלה חדשה נכנסת ראשונה בנושא – לא צריך לגלול למטה
+  const insertAtTopicStart = (list, items, t) => {
+    const first = list.map(topicOf).indexOf(t);
+    return first < 0 ? [...items, ...list] : [...list.slice(0, first), ...items, ...list.slice(first)];
+  };
   const addQuestion = () => {
     if (!current) return;
     const q = withId({ text: '', type: 'names', options: [], topic: topicValue(current), isNew: true });
-    setQs(insertAtTopicEnd(qs, [q], current));
+    setQs(insertAtTopicStart(qs, [q], current));
   };
   const update = (id, patch) => setQs(qs.map((q) => (q.id === id ? { ...q, ...patch } : q)));
   // סל מחזור: כל שאלה שנמחקת נשמרת בשרת 30 יום
@@ -378,7 +383,7 @@ export default function BankPanel({ pw }) {
     const list = items.map((q) => withId({ ...q, topic: topicValue(current) }));
     setPasting(false);
     if (!list.length) return;
-    setQs(insertAtTopicEnd(qs, list, current));
+    setQs(insertAtTopicStart(qs, list, current));
     setNote(`✓ נוספו ${list.length} שאלות לנושא "${current}"`);
   };
 
@@ -469,6 +474,9 @@ export default function BankPanel({ pw }) {
                 <div className="row bp-bank-actions">
                   <button className="btn small" onClick={() => patchBank({ active: !bank.active })}>
                     {bank.active ? '🙈 הסתרה מלקוחות' : '👁️ הצגה ללקוחות'}
+                  </button>
+                  <button className={`btn small ${bank.male ? 'on' : ''}`} title="המסכים במשחק ייכתבו בלשון זכר (משתתפים, כולם...)" onClick={() => patchBank({ male: !bank.male })}>
+                    {bank.male ? '👨‍👩‍👧 לשון זכר ✓' : '👨‍👩‍👧 לשון זכר'}
                   </button>
                   <button className="btn small" onClick={duplicateBank}>
                     📑 שכפול
@@ -631,6 +639,18 @@ export default function BankPanel({ pw }) {
                         )}
                       </div>
 
+                      {pasting ? (
+                        <ListPaste title={`📋 הוספת רשימת שאלות לנושא "${current}"`} onAdd={pasteAdd} onCancel={() => setPasting(false)} />
+                      ) : (
+                        <div className="bp-add">
+                          <button className="btn primary" onClick={addQuestion}>
+                            + שאלה
+                          </button>
+                          <button className="btn" onClick={() => setPasting(true)}>
+                            📋 הוספת רשימת שאלות
+                          </button>
+                        </div>
+                      )}
                       <div className="admin-qs">
                         {inTopic.map((q) => (
                           <AdminQuestion
@@ -651,21 +671,9 @@ export default function BankPanel({ pw }) {
                             onMove={(t) => (moveTo(q.id, t), setNote(`השאלה הועברה ל"${t}"`))}
                           />
                         ))}
-                        {!inTopic.length && <div className="su-empty">הנושא ריק. מוסיפים שאלה, או מדביקים כמה בבת אחת 👇</div>}
+                        {!inTopic.length && <div className="su-empty">הנושא ריק. מוסיפים שאלה, או מדביקים כמה בבת אחת 👆</div>}
                       </div>
 
-                      {pasting ? (
-                        <ListPaste title={`📋 הוספת רשימת שאלות לנושא "${current}"`} onAdd={pasteAdd} onCancel={() => setPasting(false)} />
-                      ) : (
-                        <div className="bp-add">
-                          <button className="btn primary" onClick={addQuestion}>
-                            + שאלה
-                          </button>
-                          <button className="btn" onClick={() => setPasting(true)}>
-                            📋 הוספת רשימת שאלות
-                          </button>
-                        </div>
-                      )}
                     </>
                   ) : (
                     <div className="su-empty">המאגר ריק. מתחילים ב"+ נושא חדש" מימין.</div>

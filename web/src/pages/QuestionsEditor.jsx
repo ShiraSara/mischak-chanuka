@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { api, shuffle, withId } from '../lib/api.js';
-import { countForMinutes, estimateMinutes, fmtMinutes } from '../lib/gameLength.js';
+import { api, withId } from '../lib/api.js';
 import ImportDialog from './ImportDialog.jsx';
 import EmojiButton from '../lib/EmojiButton.jsx';
 import ListPaste from '../lib/ListPaste.jsx';
 import TimerSelect from '../lib/TimerSelect.jsx';
 import { FEATURES } from '../lib/features.js';
+import { w } from '../lib/words.js';
 
 const NO_TOPIC = 'כללי';
 const topicOf = (q) => (q.topic || '').trim() || NO_TOPIC;
@@ -20,22 +20,7 @@ export default function QuestionsEditor({ questions, setQuestions, trash, setTra
   const [askDelete, setAskDelete] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const [pasting, setPasting] = useState(false);
-  const [length, setLength] = useState({ minutes: 0, count: null }); // 0 = כל השאלות שסימנתי
   const [topicTimes, setTopicTimes] = useState(null); // נושא שפתוחים בו הזמנים
-
-  // משך המשחק: "כל השאלות" או זמן – המערכת מסמנת באקראי כמה שאלות שנכנסות בזמן
-  const pickForTime = (minutes, count) => {
-    if (!minutes) {
-      setLength({ minutes: 0, count: null });
-      return setQuestions(questions.map((q) => ({ ...q, on: !!q.text.trim() })));
-    }
-    const pool = questions.filter((q) => q.text.trim()).map((q) => q.id);
-    const want = Math.max(1, count ?? countForMinutes(minutes, settings).count);
-    const n = Math.min(want, pool.length);
-    const chosen = new Set(shuffle(pool).slice(0, n));
-    setQuestions(questions.map((q) => ({ ...q, on: chosen.has(q.id) })));
-    setLength({ minutes, count: n, short: want > pool.length ? want : 0 });
-  };
   const setTopicTime = (topic, patch) =>
     setQuestions(questions.map((q) => (topicOf(q) === topic ? { ...q, ...patch, edited: true } : q)));
   const [drag, setDrag] = useState(null);
@@ -62,14 +47,14 @@ export default function QuestionsEditor({ questions, setQuestions, trash, setTra
     setShowTrash(false);
   };
   const setAll = (on, topic) => setQuestions(questions.map((q) => (topic == null || topicOf(q) === topic ? { ...q, on } : q)));
-  // שאלה חדשה – בסוף הנושא שבחרו (או בראש הרשימה)
+  // שאלה חדשה – ראשונה בנושא שבחרו (או בראש הרשימה), כדי שלא יצטרכו לגלול
   const add = (topic = '') => {
     setSearch('');
     setFilter('all');
     const q = withId({ text: '', type: 'names', options: [], topic: topic === NO_TOPIC ? '' : topic, on: true, isNew: true });
     if (!topic) return setQuestions([q, ...questions]);
-    const last = questions.map(topicOf).lastIndexOf(topic);
-    setQuestions([...questions.slice(0, last + 1), q, ...questions.slice(last + 1)]);
+    const first = questions.map(topicOf).indexOf(topic);
+    setQuestions([...questions.slice(0, first), q, ...questions.slice(first)]);
   };
 
   // גרירה: על שאלה אחרת – משנה מקום (ומצטרפת לנושא שלה); על כותרת נושא – עוברת לסוף הנושא
@@ -166,7 +151,7 @@ export default function QuestionsEditor({ questions, setQuestions, trash, setTra
       </div>
       {askPick != null && (
         <div className="su-ask">
-          השינויים שעשית ברשימה הנוכחית לא יישמרו. לעבור גרסה?
+          {w('השינויים שעשית ברשימה הנוכחית לא יישמרו. לעבור גרסה?', 'השינויים שעשיתם ברשימה הנוכחית לא יישמרו. לעבור גרסה?')}
           <button className="btn small danger" onClick={() => pick(askPick, true)}>
             כן, לעבור
           </button>
@@ -175,35 +160,6 @@ export default function QuestionsEditor({ questions, setQuestions, trash, setTra
           </button>
         </div>
       )}
-
-      <div className="su-length">
-        <b>⏱ כמה זמן משחקים?</b>
-        <div className="su-seg">
-          {[[0, '📚 כל השאלות'], [30, '30 דק׳'], [60, 'שעה'], [90, 'שעה וחצי']].map(([m, l]) => (
-            <button key={m} className={length.minutes === m ? 'on' : ''} onClick={() => pickForTime(m)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        {length.minutes > 0 && (
-          <span className="su-length-n">
-            🎲 נבחרו באקראי
-            <input
-              type="number"
-              min="1"
-              value={length.count ?? ''}
-              title="אפשר לשנות את מספר השאלות"
-              onChange={(e) => e.target.value && pickForTime(length.minutes, Number(e.target.value))}
-            />
-            שאלות
-            {length.short > 0 && <small className="muted"> (בגרסה יש רק {length.count} – לזמן הזה צריך כ-{length.short})</small>}
-          </span>
-        )}
-        <span className="muted su-length-est">
-          משך משוער: {fmtMinutes(estimateMinutes(questions.filter((q) => q.on && q.text.trim()), settings))}
-          {length.minutes > 0 && ` (כ-${countForMinutes(length.minutes, settings).perSec} שניות לשאלה)`}
-        </span>
-      </div>
 
       <div className="su-qbar">
         <div className="su-search">
@@ -259,7 +215,7 @@ export default function QuestionsEditor({ questions, setQuestions, trash, setTra
       {showTrash && trash.length > 0 && (
         <div className="su-trash">
           <div className="su-trash-head">
-            <b>🗑️ שאלות שהורדת</b>
+            <b>🗑️ {w('שאלות שהורדת', 'שאלות שהורדתם')}</b>
             <span className="grow" />
             <button className="btn small" onClick={restoreAll}>
               ↩ שחזור הכל
@@ -422,7 +378,7 @@ function QuestionRow({ q, settings, canDrag, dragging, dropping, onDragStart, on
             className="su-q-text"
             type="text"
             value={q.text}
-            placeholder="כתבי כאן את השאלה…"
+            placeholder={w('כתבי כאן את השאלה…', 'כתבו כאן את השאלה…')}
             autoFocus={q.isNew}
             onChange={(e) => onChange({ text: e.target.value, isNew: false })}
           />
@@ -439,8 +395,8 @@ function QuestionRow({ q, settings, canDrag, dragging, dropping, onDragStart, on
         {times && <TimesPanel title="⏱ זמנים לשאלה הזו" q={q} settings={settings} onChange={onChange} onClose={() => setTimes(false)} />}
         <div className="su-q-meta">
           <TimerSelect value={q.timerSec} def={Number(settings.timerSec) || 0} onChange={(timerSec) => onChange({ timerSec })} />
-          <button className={`su-type ${q.type === 'options' ? 'opt' : ''}`} onClick={toggleType} title="לחצי להחלפה">
-            {q.type === 'names' ? '👥 התשובות: שמות המשתתפות' : '🔘 התשובות: אפשרויות קבועות'}
+          <button className={`su-type ${q.type === 'options' ? 'opt' : ''}`} onClick={toggleType} title={w('לחצי להחלפה', 'לחצו להחלפה')}>
+            {q.type === 'names' ? w('👥 התשובות: שמות המשתתפות', '👥 התשובות: שמות המשתתפים') : '🔘 התשובות: אפשרויות קבועות'}
           </button>
           <div className="su-chips">
             {q.type === 'names' && q.options.length > 0 && <span className="muted" style={{ fontSize: '.85rem' }}>+ בנוסף לשמות:</span>}
@@ -456,7 +412,7 @@ function QuestionRow({ q, settings, canDrag, dragging, dropping, onDragStart, on
               className="su-chip-input"
               type="text"
               value={draft}
-              placeholder={q.type === 'names' ? '+ תשובה נוספת, למשל "אף אחת"' : '+ תשובה (Enter)'}
+              placeholder={q.type === 'names' ? w('+ תשובה נוספת, למשל "אף אחת"', '+ תשובה נוספת, למשל "אף אחד"') : '+ תשובה (Enter)'}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addOption())}
               onBlur={addOption}

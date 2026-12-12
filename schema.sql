@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS banks (     -- מאגרי שאלות (סולידי / 
   description TEXT,
   icon TEXT,
   sort INTEGER DEFAULT 0,
-  active INTEGER DEFAULT 1
+  active INTEGER DEFAULT 1,
+  male INTEGER DEFAULT 0          -- מאגר למשפחות: מסכי הלקוחה בלשון זכר
 );
 CREATE TABLE IF NOT EXISTS bank (      -- השאלות במאגרים
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS players (
   phone TEXT,
   last_seen INTEGER,
   gender TEXT,                 -- m = זכר, f/NULL = נקבה
+  removed INTEGER DEFAULT 0,   -- הוסרה באמצע המשחק (המספר שלה נשמר ולא עובר לאחרת)
   PRIMARY KEY (game_id, num)
 );
 CREATE INDEX IF NOT EXISTS players_phone ON players(phone);

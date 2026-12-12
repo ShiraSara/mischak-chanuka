@@ -10,7 +10,7 @@ function realApplause(kind, fallback) {
   try {
     const a = new Audio('/applause.mp3');
     a.volume = 1;
-    music.duckFor(sec * 1000 + 600);
+    music.duckFor(sec * 1000 + 600, 0.15); // המנגינה נחלשת מאוד כדי ששומעים את מחיאות הכפיים
     a.play().catch(fallback);
     a.addEventListener('error', fallback, { once: true });
     const fadeAt = Math.max(0.5, sec - 1.5) * 1000;

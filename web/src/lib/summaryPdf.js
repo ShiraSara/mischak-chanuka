@@ -20,7 +20,7 @@ export function printSummary(state, profiles = null) {
         <td>${i + 1}</td>
         <td>${esc(r.text)}</td>
         <td><b>${r.winners.length ? esc(r.winners.join(' + ')) : 'אין הצבעות'}</b></td>
-        <td class="small">${(r.results || []).map((o) => `${esc(o.label)} ${o.count}`).join(' · ') || '–'}</td>
+        <td class="small">${(r.results || []).filter((o) => o.count > 0).map((o, _i, a) => `${esc(o.label)} ${o.count} (${Math.round((o.count / a.reduce((t, x) => t + x.count, 0)) * 100)}%)`).join(' · ') || '–'}</td>
       </tr>`
     )
     .join('');

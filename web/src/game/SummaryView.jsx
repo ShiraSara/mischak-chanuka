@@ -4,6 +4,7 @@ import Confetti from './Confetti.jsx';
 import { playSound } from '../lib/sound.js';
 import { printSummary } from '../lib/summaryPdf.js';
 import { api } from '../lib/api.js';
+import { w } from '../lib/words.js';
 
 const TO_PROFILES_SEC = 12; // כמה שניות המנצחת על המסך לפני "מה למדתי עלייך?" (או לפני מסך התודה)
 export const THANKS_TEXT = 'תודה ששיחקתם איתנו! מקווים שנהניתם, נתראה במשחק הבא!';
@@ -65,11 +66,11 @@ export default function SummaryView({ state, soundOn }) {
         {state.game.settings.title && <div className="end-kicker">{state.game.settings.title}</div>}
         <div className="end-actions">
           <button className="btn ghost" onClick={() => setStage('winner')}>
-            🏆 חזרה למנצחות
+            🏆 {w('חזרה למנצחות', 'חזרה למנצחים')}
           </button>
           {profilesOn && (
             <button className="btn ghost" onClick={() => setStage('profiles')}>
-              ✨ שוב: מה למדתי עלייך?
+              ✨ שוב: {w('מה למדתי עלייך?', 'מה למדתי עליך?')}
             </button>
           )}
           <button className="btn gold" onClick={pdf}>
@@ -93,7 +94,7 @@ export default function SummaryView({ state, soundOn }) {
       {winners.length ? (
         <div className="win-hero">
           <div className="win-rays" />
-          <div className="win-kicker">{winners.length > 1 ? '🎉 תיקו! והמנצחות הן… 🎉' : '🎉 והמנצחת היא… 🎉'}</div>
+          <div className="win-kicker">{winners.length > 1 ? w('🎉 תיקו! והמנצחות הן… 🎉', '🎉 תיקו! והמנצחים הם… 🎉') : winners[0].gender === 'm' ? '🎉 והמנצח הוא… 🎉' : '🎉 והמנצחת היא… 🎉'}</div>
           <div className="win-row">
             <div className="win-trophy">🏆</div>
             <div className={`win-name ${winners.length > 1 ? 'many' : ''}`}>{winners.map((w) => w.name).join(' & ')}</div>
@@ -105,7 +106,7 @@ export default function SummaryView({ state, soundOn }) {
         <div className="win-hero">
           <div className="win-rays" />
           <div className="win-trophy">🎉</div>
-          <div className="win-name many">תודה ששיחקתן!</div>
+          <div className="win-name many">{w('תודה ששיחקתן!', 'תודה ששיחקתם!')}</div>
         </div>
       )}
 
@@ -125,7 +126,7 @@ export default function SummaryView({ state, soundOn }) {
               <span className="m">⚡</span>
               <span>
                 <b>{fastest.name}</b>
-                <small>הכי מהירה</small>
+                <small>{fastest.gender === 'm' ? 'הכי מהיר' : 'הכי מהירה'}</small>
               </span>
             </div>
           )}
@@ -138,10 +139,10 @@ export default function SummaryView({ state, soundOn }) {
         </button>
         {profilesOn && (
           <button className="btn primary" onClick={() => setStage('profiles')}>
-            ✨ אז מה למדתי עלייך?
+            ✨ {w('אז מה למדתי עלייך?', 'אז מה למדתי עליך?')}
           </button>
         )}
-        {!seen && <span className="end-next">ממשיכות בעוד {left}…</span>}
+        {!seen && <span className="end-next">{w('ממשיכות', 'ממשיכים')} בעוד {left}…</span>}
       </div>
     </div>
   );

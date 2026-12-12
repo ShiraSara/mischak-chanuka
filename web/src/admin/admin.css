@@ -114,7 +114,7 @@
 .bp-main { min-width: 0; }
 .bp-main-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .bp-main-head h3 { margin: 0; font-size: 1.35rem; font-weight: 900; }
-.bp-add { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.bp-add { display: flex; gap: 10px; margin: 4px 0 14px; flex-wrap: wrap; }
 .bp-paste { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2.5px dashed var(--edge); border-radius: 16px; background: var(--surface); }
 .bp-paste p { margin: 0; font-size: .9rem; }
 .bp-paste textarea { width: 100%; font: inherit; font-size: 1rem; padding: 10px; border: 2px solid var(--edge); border-radius: 12px; resize: vertical; }

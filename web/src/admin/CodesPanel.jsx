@@ -88,7 +88,7 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
   };
 
   const message = created
-    ? `שלום! הקישור למשחק: ${location.origin}\nקוד הכניסה שלך: ${created.code}\nהגרסה שלך: ${bankNames(created.banks, banks)}`
+    ? `שלום! הקישור למשחק: ${location.origin}/?code=${created.code}\nקוד הכניסה שלך: ${created.code}\nהגרסה שלך: ${bankNames(created.banks, banks)}`
     : '';
   const saveBanks = async () => {
     const { code, banks: list } = bankEdit;
@@ -100,6 +100,14 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
     } catch (er) {
       setListErr(er.message);
     }
+  };
+  const [linkCopied, setLinkCopied] = useState('');
+  const copyLink = async (code) => {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/?code=${code}`);
+      setLinkCopied(code);
+      setTimeout(() => setLinkCopied(''), 2000);
+    } catch {}
   };
   const copy = async () => {
     await navigator.clipboard.writeText(message);
@@ -339,6 +347,7 @@ export default function CodesPanel({ pw, part = 'create', onCreated }) {
                     </>
                   ) : (
                     <>
+                      <button className="btn small" title="קישור שנכנס ישר עם הקוד הזה" onClick={() => copyLink(c.code)}>{linkCopied === c.code ? '✓ הועתק' : '🔗 קישור'}</button>
                       <button className="btn small" onClick={() => setBankEdit({ code: c.code, banks: c.banks || [] })}>📚 גרסה</button>
                       <button className="btn small" onClick={() => action(c, 'days')}>+ימים</button>
                       <button className="btn small" onClick={() => action(c, 'games')}>משחקים</button>

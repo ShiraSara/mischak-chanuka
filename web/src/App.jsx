@@ -26,7 +26,7 @@ export default function App() {
     setSiteDefaults(m.defaults);
     setMe(m);
     if (m.gamesLeft === 0) {
-      const id = m.openGameId || (m.finished ? savedGame : null); // משחק פתוח, או מסכי הסיום של המשחק שהסתיים עכשיו
+      const id = m.openGameId || (m.finished ? m.lastGameId || savedGame : null); // משחק פתוח, או הסיכום של המשחק האחרון
       if (!id) return logout('המשחקים בקוד הזה נוצלו – תודה ששיחקתן! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש');
       localStorage.setItem('seker_game', id);
       setGameId(id);
@@ -35,12 +35,33 @@ export default function App() {
     setView(savedGame ? 'game' : 'setup');
   };
 
+  // קישור עם קוד (?code=1234): כל קוד נפתח לבד – גם אם בדפדפן הזה כבר נכנסו קודם עם קוד אחר
+  const loginWith = async (code) => {
+    setToken('');
+    localStorage.removeItem('seker_game');
+    setGameId(null);
+    try {
+      const r = await api('/api/login', { method: 'POST', body: { code } });
+      setToken(r.token);
+      route(await api('/api/me'), null);
+    } catch (e) {
+      setNotice(e.message);
+      setView('login');
+    }
+  };
+
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (!getToken()) return setView('login');
+    const url = new URL(location.href);
+    const linkCode = (url.searchParams.get('code') || '').trim();
+    if (linkCode) {
+      url.searchParams.delete('code');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    if (!getToken()) return linkCode ? void loginWith(linkCode) : setView('login');
     api('/api/me')
-      .then((m) => route(m, gameId))
-      .catch(() => setView('login'));
+      .then((m) => (linkCode && m.code !== linkCode ? loginWith(linkCode) : route(m, gameId)))
+      .catch(() => (linkCode ? loginWith(linkCode) : setView('login')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -66,6 +87,6 @@ export default function App() {
   if (view === 'login') return <Login onLogin={onLogin} notice={notice} />;
   if (view === 'setup')
     return <Setup me={me} hasOpenGame={!!gameId} onResume={() => setView('game')} onCreated={openGame} onLogout={logout} />;
-  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} onLogout={() => logout('תודה ששיחקתן! 💖 המשחק הסתיים')} />;
+  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} onLogout={() => logout('תודה ששיחקתן! 💖 המשחק הסתיים. רוצות לראות שוב את הסיכום? אפשר להיכנס שוב עם אותו קוד')} />;
   return null;
 }

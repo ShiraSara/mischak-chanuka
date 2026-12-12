@@ -12,6 +12,7 @@ import SettingsDrawer from './SettingsDrawer.jsx';
 import { useGameAudio } from './useGameAudio.js';
 import { setPrefs } from '../lib/prefs.js';
 import { stopAll } from '../lib/narrator.js';
+import { setMale, w } from '../lib/words.js';
 
 const CURTAIN_MS = 1100; // משך סגירת הווילון
 const HOLD_MS = 1300; // כמה זמן הווילון נשאר סגור עם "שאלה N"
@@ -27,6 +28,7 @@ const sceneOf = (s) => {
 
 export default function Game({ gameId, me, onExit, onLogout }) {
   const [state, setState] = useState(null);
+  if (state) setMale(!!state.game.settings.male); // גרסה למשפחות – לשון זכר
   const [clockOffset, setClockOffset] = useState(0);
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem('seker_sound') !== 'off');
   const [curtain, setCurtainState] = useState({ closed: true, label: null });
@@ -269,7 +271,7 @@ export default function Game({ gameId, me, onExit, onLogout }) {
               </span>
             )}
             <span className="tc conn">
-              📞 מחוברות <b>{state.players.filter((p) => p.connected).length}/{state.players.length}</b>
+              📞 {w('מחוברות', 'מחוברים')} <b>{state.players.filter((p) => p.connected).length}/{state.players.length}</b>
             </span>
           </div>
         )}
@@ -288,7 +290,7 @@ export default function Game({ gameId, me, onExit, onLogout }) {
         <div className="curtain right" />
         <div className="valance" />
         <div className="curtain-label">
-          <CurtainLabel label={curtain.label} state={state} soundOn={soundOn} onStart={state?.game.phase === 'lobby' ? () => act('start') : null} />
+          <CurtainLabel label={curtain.label} state={state} soundOn={soundOn} phoneInfo={me?.phoneInfo} onStart={state?.game.phase === 'lobby' ? () => act('start') : null} />
         </div>
         {/* מספר הטלפון להתחברות: בפתיחה – בתחתית; בזמן המשחק – קטן בפינה. כשכולן מחוברות – נעלם (וחוזר אם מישהי התנתקה) */}
         {!allConnected && (
@@ -301,6 +303,12 @@ export default function Game({ gameId, me, onExit, onLogout }) {
           </div>
         )}
       </div>
+      {/* כפתור הגדרות שתמיד רואים (גם כשסרגל הכפתורים מוסתר) */}
+      {state && !drawer && state.game.phase !== 'ended' && (
+        <button className={`gear-fab ${controlsShown ? 'raised' : ''}`} title="הגדרות המשחק" onClick={() => setDrawer(true)}>
+          ⚙️
+        </button>
+      )}
       {error && <div className="game-toast">⚠️ {error}</div>}
       {toasts.length > 0 && (
         <div className="conn-toasts" aria-live="polite">

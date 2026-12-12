@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Podium from './Podium.jsx';
 import Confetti from './Confetti.jsx';
 import { playSound } from '../lib/sound.js';
+import { w } from '../lib/words.js';
 
 // מסך "טבלת המובילות" שמופיע כל כמה שאלות
 export default function BoardView({ state, soundOn }) {
@@ -20,7 +21,7 @@ export default function BoardView({ state, soundOn }) {
       </div>
       <div className="q-title">🏆 טבלת המובילות</div>
       <Podium scores={state.scores} big />
-      <p className="score-note">100 נקודות למי שהצביעה כמו הרוב · עד 50 נקודות בונוס על מהירות</p>
+      <p className="score-note">100 נקודות {w('למי שהצביעה', 'למי שהצביע')} כמו הרוב · עד 50 נקודות בונוס על מהירות</p>
       <Confetti />
     </>
   );

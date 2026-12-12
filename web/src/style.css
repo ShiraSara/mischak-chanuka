@@ -963,3 +963,50 @@ input[type=range] { accent-color: var(--c1); }
 /* כרטיסי "מה למדתי עלייך?" בסגנון רואסט – עד 5 שורות קצרות */
 .pf-sentence { white-space: pre-line; max-width: 760px; }
 .pf-sentence.long { font-size: clamp(1.2rem, 2.2vw, 1.7rem); line-height: 1.5; }
+
+/* קצב עליית התשובות: קבועות – אחת אחרי השנייה לאט; שמות – מהר, כמעט ביחד.
+   השרת מתחיל את הטיימר רק כשההנפשה נגמרת (animMs ב-src/index.js) */
+.game-main.enter.scene-q .options.fixed .opt { animation-duration: .6s; animation-delay: calc(.95s + var(--i, 0) * 450ms); }
+.game-main.enter.scene-q .options.names .opt { animation-delay: calc(.95s + var(--i, 0) * 25ms); }
+
+/* העקיצות (כיתובים) – גדולות וקריאות מכל מקום בחדר */
+.fun-caption { font-size: 2.1rem; padding: 8px 26px; border-width: 3px; border-radius: 18px; }
+.fun-caption.results { font-size: 2.4rem; margin: -4px auto 22px; }
+
+/* מסך המנצחות – עוד יותר גדול */
+.win-stage { gap: 18px; }
+.win-kicker { font-size: 58px; }
+.win-trophy { font-size: 170px; }
+.win-name { font-size: 240px; max-width: 1300px; }
+.win-name.many { font-size: 130px; }
+.win-pts { font-size: 54px; padding: 10px 44px; }
+.end-card { padding: 14px 40px 16px; min-width: 280px; }
+.end-card .m { font-size: 72px; }
+.end-card b { font-size: 72px; }
+.end-card small { font-size: 30px; }
+
+/* הגדרות באמצע משחק: טלפון והסרה לכל משתתפת */
+.dr-player input.dr-phone { flex: 0 1 140px; min-width: 110px; font-variant-numeric: tabular-nums; letter-spacing: 0; direction: ltr; text-align: right; }
+.dr-del { background: none; border: 0; cursor: pointer; font-size: 1rem; opacity: .6; padding: 2px 4px; flex: none; }
+.dr-del:hover { opacity: 1; }
+.dr-ask { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: .9rem; flex: none; }
+
+/* הוראות בפתיחה (לפני START) */
+.lobby-howto {
+  background: color-mix(in srgb, var(--ink) 78%, transparent); color: #fff; border: 3px solid #fff; border-radius: 22px;
+  padding: 12px 26px 10px; max-width: 980px; text-align: right; box-shadow: 6px 6px 0 var(--shadow); margin: 4px 0;
+}
+.lobby-howto .lh-title { display: block; font-size: 1.5rem; font-weight: 900; color: var(--c2); margin-bottom: 4px; }
+.lobby-howto ol { margin: 0; padding: 0 22px 0 0; display: grid; gap: 3px; }
+.lobby-howto li { font-size: 1.35rem; font-weight: 700; line-height: 1.35; }
+.lobby-howto li b { color: var(--c2); }
+.lobby-howto .ltr { direction: ltr; unicode-bidi: isolate; }
+
+/* כפתור הגדרות קבוע בפינה */
+.gear-fab {
+  position: fixed; right: 14px; bottom: 14px; z-index: 19; width: 48px; height: 48px; border-radius: 50%;
+  border: 3px solid #fff; background: var(--c1); color: var(--on-c1); font-size: 1.5rem; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--shadow); display: grid; place-items: center; opacity: .85; transition: bottom .3s, opacity .2s;
+}
+.gear-fab:hover { opacity: 1; }
+.gear-fab.raised { bottom: 96px; }

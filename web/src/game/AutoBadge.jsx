@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { w } from '../lib/words.js';
 
 // "ממשיכות בעוד N…" – ספירה לאחור עד המעבר האוטומטי
 export default function AutoBadge({ at, clockOffset }) {
@@ -8,5 +9,5 @@ export default function AutoBadge({ at, clockOffset }) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, Math.ceil((at - (now + clockOffset)) / 1000));
-  return <span className="auto-badge">⏩ ממשיכות בעוד {left}</span>;
+  return <span className="auto-badge">⏩ {w('ממשיכות', 'ממשיכים')} בעוד {left}</span>;
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { readPlayersFile, downloadTemplate } from '../lib/importPlayers.js';
+import { w } from '../lib/words.js';
 
 export const MAX_PLAYERS = 15;
 
@@ -70,7 +71,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
     const all = [...keep, ...list];
     const cut = all.slice(0, max);
     setPlayers(cut);
-    setImportMsg(`✓ יובאו ${Math.max(0, cut.length - keep.length)} משתתפות` + (all.length > max ? ` (נכנסו רק ${max} – המקסימום במשחק)` : ''));
+    setImportMsg(`✓ יובאו ${Math.max(0, cut.length - keep.length)} ${w('משתתפות', 'משתתפים')}` + (all.length > max ? ` (נכנסו רק ${max} – המקסימום במשחק)` : ''));
   }
 
   const named = players.filter((p) => p.name.trim()).length;
@@ -81,7 +82,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
     <div className="su-card">
       <div className="su-card-head">
         <div>
-          <h2>מי משתתפת?</h2>
+          <h2>{w('מי משתתפת?', 'מי משתתף?')}</h2>
           <p>כל אחת מקבלת מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותה לבד כשהיא מתקשרת. משחק משפחתי? לוחצים על <b className="g-hint f">נ</b> כדי להחליף ל-<b className="g-hint m">ז</b> – והמשחק וה-AI ידברו אליו בלשון זכר.</p>
         </div>
         <span className="su-count">
@@ -127,7 +128,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
                 onKeyDown={(e) => onKey(e, i, 'phone')}
               />
             </div>
-            <button className="su-x" title="הסרת המשתתפת" onClick={() => remove(i)}>
+            <button className="su-x" title={w('הסרת המשתתפת', 'הסרת המשתתף')} onClick={() => remove(i)}>
               🗑️
             </button>
           </div>
@@ -137,7 +138,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
       {dup && <div className="su-warn">אותו מספר טלפון מופיע פעמיים</div>}
 
       <button className="su-add" onClick={add} disabled={players.length >= max}>
-        {players.length >= max ? `הגעת למקסימום – ${max} משתתפות` : '+ הוספת משתתפת'}
+        {players.length >= max ? w(`הגעת למקסימום – ${max} משתתפות`, `הגעתם למקסימום – ${max} משתתפים`) : w('+ הוספת משתתפת', '+ הוספת משתתף')}
       </button>
 
       <div
@@ -157,7 +158,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
         <div className="txt">
           <b>יש לך רשימה באקסל?</b>
           <span>
-            גררי לכאן את הקובץ או לחצי לבחירה. עמודה של שמות ועמודה של טלפונים.{' '}
+            {w('גררי לכאן את הקובץ או לחצי לבחירה.', 'גררו לכאן את הקובץ או לחצו לבחירה.')} עמודה של שמות ועמודה של טלפונים.{' '}
             <button className="su-link" onClick={downloadTemplate}>
               הורדת קובץ לדוגמה
             </button>
@@ -165,7 +166,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
           {importMsg && <div style={{ marginTop: 6, fontWeight: 500 }}>{importMsg}</div>}
           {pending && (
             <div className="su-ask" style={{ margin: '8px 0 0' }} onClick={(e) => e.stopPropagation()}>
-              בקובץ {pending.list.length} משתתפות, וכבר הוקלדו {pending.filled.length}. מה לעשות?
+              בקובץ {pending.list.length} {w('משתתפות', 'משתתפים')}, וכבר הוקלדו {pending.filled.length}. מה לעשות?
               <button className="btn small primary" onClick={() => applyImport(pending.list, [])}>
                 להחליף
               </button>

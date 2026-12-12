@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import TimerRing from './TimerRing.jsx';
 import { questionCaption } from './captions.js';
+import { w } from '../lib/words.js';
 
 // כיתוב מתחלף לפי הזמן שנשאר ומי הצביעה
 function Caption({ game, votes, total, clockOffset }) {
@@ -31,7 +32,7 @@ export default function QuestionView({ state, clockOffset, soundOn }) {
         )}
       </div>
       <div className="q-title">{q.text}</div>
-      <div className="options">
+      <div className={`options ${q.type === 'options' ? 'fixed' : 'names'}`}>
         {q.options.map((o, i) => (
           <div className={`opt tone${i % 4}`} key={o.n} style={{ '--i': i }}>
             <span className="n">{o.n}</span>
@@ -46,7 +47,7 @@ export default function QuestionView({ state, clockOffset, soundOn }) {
       {g.settings.showVoters && (
         <div className="voters">
           {state.players.map((p) => (
-            <span key={p.num} className={`chip ${p.voted ? 'on' : !p.connected ? 'off' : ''}`} title={!p.connected && !p.voted ? 'לא מחוברת' : undefined}>
+            <span key={p.num} className={`chip ${p.voted ? 'on' : !p.connected ? 'off' : ''}`} title={!p.connected && !p.voted ? w('לא מחוברת', 'לא מחובר') : undefined}>
               {p.name}
             </span>
           ))}

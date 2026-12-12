@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Confetti from './Confetti.jsx';
 import { playSound } from '../lib/sound.js';
 import { resultsCaption } from './captions.js';
+import { w } from '../lib/words.js';
 
 // תוצאות: כתר למנצחת, עמודות שגדלות, קונפטי ותרועה
 export default function ResultsView({ state, soundOn }) {
@@ -26,15 +27,17 @@ export default function ResultsView({ state, soundOn }) {
   }, []);
 
   const zero = res.filter((r) => r.count === 0);
+  const totalVotes = res.reduce((t, r) => t + r.count, 0) || 1;
+  const pct = (c) => Math.round((c / totalVotes) * 100) + '%';
   return (
     <>
       <div className="q-counter">
-        שאלה {g.qIndex + 1} מתוך {g.total} · {state.votesCount} הצבעות
+        שאלה {g.qIndex + 1} מתוך {g.total}
       </div>
       <div className="q-title small">{state.question.text}</div>
       <div className="winner-banner">
         {winners.length === 0 ? (
-          <span className="no-winner">אף אחת לא הצביעה 🤷‍♀️</span>
+          <span className="no-winner">{w('אף אחת לא הצביעה 🤷‍♀️', 'אף אחד לא הצביע 🤷‍♂️')}</span>
         ) : (
           <span className={`winner-sticker ${winners.length > 1 ? 'tie' : ''}`}>
             <span className="crown">👑</span>
@@ -57,7 +60,7 @@ export default function ResultsView({ state, soundOn }) {
               <div className="bar-track">
                 <div className="bar-fill" style={{ width: grown ? (r.count / max) * 100 + '%' : 0 }} />
               </div>
-              <span className="cnt">{r.count}</span>
+              <span className="cnt">{pct(r.count)}</span>
             </div>
           ))}
       </div>
