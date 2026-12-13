@@ -1010,3 +1010,8 @@ input[type=range] { accent-color: var(--c1); }
 }
 .gear-fab:hover { opacity: 1; }
 .gear-fab.raised { bottom: 96px; }
+
+/* כיתובים מצחיקים כמדבקה מחוץ לריבוע: גדולים, ולא משפיעים על גודל התוכן */
+.caption-slot { position: absolute; left: 0; right: 0; bottom: 46px; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
+.fun-caption.float { margin: 0; font-size: clamp(2.2rem, 3.6vw, 3.6rem); padding: 10px 34px; border-width: 4px; border-radius: 22px; line-height: 1.15; box-shadow: 0 10px 0 var(--edge); }
+.fun-caption.float.results { display: inline-block; margin: 0; font-size: clamp(2.2rem, 3.6vw, 3.6rem); }

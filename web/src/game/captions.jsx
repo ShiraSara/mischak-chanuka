@@ -1,4 +1,12 @@
+import { createPortal } from 'react-dom';
 import { w } from '../lib/words.js';
+
+// הכיתוב מוצג כ"מדבקה" מחוץ לריבוע (caption-slot ב-Game.jsx) – כך הוא יכול להיות גדול בלי להקטין את השאלה
+export function FloatCaption({ children, results }) {
+  const el = <div className={`fun-caption float ${results ? 'results' : ''}`}>{children}</div>;
+  const slot = typeof document !== 'undefined' && document.getElementById('caption-slot');
+  return slot ? createPortal(el, slot) : el;
+}
 // כיתובים חמודים שמגיבים למה שקורה במשחק. נבחרים לפי מספר השאלה כדי שלא יתחלפו כל שנייה.
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Confetti from './Confetti.jsx';
 import { playSound } from '../lib/sound.js';
-import { resultsCaption } from './captions.js';
+import { resultsCaption, FloatCaption } from './captions.jsx';
 import { w } from '../lib/words.js';
 
 // תוצאות: כתר למנצחת, עמודות שגדלות, קונפטי ותרועה
@@ -49,7 +49,7 @@ export default function ResultsView({ state, soundOn }) {
       </div>
       {(() => {
         const c = resultsCaption({ results: res, votes: state.votesCount, type: state.question.type, qIndex: g.qIndex });
-        return c ? <div className="fun-caption results">{c}</div> : null;
+        return c ? <FloatCaption results>{c}</FloatCaption> : null;
       })()}
       <div className="bars">
         {res

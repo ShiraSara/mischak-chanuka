@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import TimerRing from './TimerRing.jsx';
-import { questionCaption } from './captions.js';
+import { questionCaption, FloatCaption } from './captions.jsx';
 import { w } from '../lib/words.js';
 
 // כיתוב מתחלף לפי הזמן שנשאר ומי הצביעה
@@ -14,7 +14,7 @@ function Caption({ game, votes, total, clockOffset }) {
   const at = game.pausedAt ?? now + clockOffset; // בעצירה – הזמן קפוא
   const leftRatio = sec ? Math.max(0, game.qStartedAt + sec * 1000 - at) / (sec * 1000) : null;
   const text = questionCaption({ leftRatio, votes, total, qIndex: game.qIndex });
-  return text ? <div className="fun-caption" key={text}>{text}</div> : null;
+  return text ? <FloatCaption key={text}>{text}</FloatCaption> : null;
 }
 
 

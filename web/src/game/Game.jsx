@@ -251,6 +251,8 @@ export default function Game({ gameId, me, onExit, onLogout }) {
         <div className={`game-main enter ${view?.game.phase === 'question' ? 'scene-q' : ''}`} key={shownScene}>
           {content && <FitBox>{content}</FitBox>}
         </div>
+        {/* הכיתובים המצחיקים – מחוץ לריבוע, כדי שהגדלה שלהם לא תקטין את התוכן */}
+        <div className="caption-slot" id="caption-slot" />
         {/* עצירה / המשך – כפתור קטן בצד, זמין תמיד במהלך המשחק */}
         {state && !['lobby', 'ended'].includes(state.game.phase) && (
           <button
