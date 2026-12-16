@@ -28,7 +28,7 @@ export function resultsCaption({ results, votes, type, qIndex }) {
   const isPerson = type === 'names' && !top.extra;
   if (votes === 1) return pick(w(['רק אחת העזה להצביע 🙈', 'קול אחד ויחיד 🎤'], ['רק אחד העז להצביע 🙈', 'קול אחד ויחיד 🎤']), qIndex);
   if (top.count === votes && votes >= 2)
-    return isPerson ? pick([`זה ממש את, ${top.label}! 💯`, `${top.label}, אין על מה להתווכח 😂`, `פה אחד – ${top.label}! 🎯`], qIndex) : pick(w(['כולן מסכימות! 🤝', 'פה אחד! 🎯'], ['כולם מסכימים! 🤝', 'פה אחד! 🎯']), qIndex);
+    return isPerson ? pick([w(`זה ממש את, ${top.label}! 💯`, `זה ממש אתה, ${top.label}! 💯`), `${top.label}, אין על מה להתווכח 😂`, `פה אחד – ${top.label}! 🎯`], qIndex) : pick(w(['כולן מסכימות! 🤝', 'פה אחד! 🎯'], ['כולם מסכימים! 🤝', 'פה אחד! 🎯']), qIndex);
   if (winners.length > 1) return pick(['היה צמוד! 😮', 'אין הכרעה! 🤷‍♀️'], qIndex);
   if (top.count / votes >= 0.7 && votes >= 3) return isPerson ? pick([`ממש מתאים לך, ${top.label} 😉`, `ניצחון מוחץ ל${top.label}! 🏆`], qIndex) : 'ניצחון מוחץ! 🏆';
   if (top.count - second === 1 && votes >= 4) return pick(['היה צמוד! 😮', 'על חוד הקול 🔥'], qIndex);

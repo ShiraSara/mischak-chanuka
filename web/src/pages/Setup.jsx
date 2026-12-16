@@ -8,6 +8,7 @@ import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
 import ThemePicker from '../lib/ThemePicker.jsx';
 import { setMale, w } from '../lib/words.js';
+import PastGames, { usePastGames } from './PastGames.jsx';
 
 const STEPS = () => [
   { title: w('משתתפות', 'משתתפים'), icon: '👥' },
@@ -17,6 +18,8 @@ const STEPS = () => [
 
 export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }) {
   const [step, setStep] = useState(0);
+  const past = usePastGames(); // משחקים שהסתיימו בקוד – לצפייה חוזרת בסיכום
+  const [showPast, setShowPast] = useState(false);
   const [players, setPlayers] = useState(emptyPlayers); // רשימה חדשה לכל משחק
   const [questions, setQuestions] = useState([]);
   const [trash, setTrash] = useState([]); // סל מחזור לשאלות שהורדו
@@ -73,6 +76,12 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
   };
 
   // גרסה למשפחות: המאגר שנבחר מסומן "לשון זכר" (או שכל הגרסאות של הקוד כאלה)
+  const bankMix = !!banks.find((b) => b.id === bankId)?.mix;
+  // ערבוב בין הנושאים – לפי מה שנקבע למאגר בניהול, אלא אם הלקוחה שינתה בעצמה
+  useEffect(() => {
+    if (!touched.mixTopics) setSettingsRaw((s) => (s.mixTopics === bankMix ? s : { ...s, mixTopics: bankMix }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bankMix]);
   const male = banks.find((b) => b.id === bankId)?.male ?? !!me?.male;
   setMale(male);
 
@@ -166,6 +175,11 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
                   ← חזרה למשחק הפתוח
                 </button>
               )}
+              {past?.length > 0 && (
+                <button className={`btn small ${showPast ? 'on' : ''}`} onClick={() => setShowPast(!showPast)}>
+                  📜 משחקים קודמים ({past.length})
+                </button>
+              )}
               <button className="btn ghost" onClick={onLogout}>
                 יציאה
               </button>
@@ -175,6 +189,12 @@ export default function Setup({ me, hasOpenGame, onResume, onCreated, onLogout }
           </div>
         </div>
       </header>
+      {showPast && (
+        <div className="su-past">
+          <p className="muted">לחיצה על משחק פותחת שוב את הסיכום שלו – מנצחות, "מה למדתי עלייך?" והורדת PDF</p>
+          <PastGames games={past} onOpen={onCreated} />
+        </div>
+      )}
 
       <nav className="su-steps">
         {STEPS().map((s, i) => (

@@ -3,7 +3,9 @@ import { api, getToken, setToken, setUnauthorizedHandler } from './lib/api.js';
 import Login from './pages/Login.jsx';
 import Setup from './pages/Setup.jsx';
 import Game from './game/Game.jsx';
+import { PastGamesPage } from './pages/PastGames.jsx';
 import { setSiteDefaults } from './pages/SettingsPanel.jsx';
+import { w } from './lib/words.js';
 
 // ניווט בין שלושת המסכים: כניסה → הכנת משחק → משחק
 export default function App() {
@@ -27,7 +29,7 @@ export default function App() {
     setMe(m);
     if (m.gamesLeft === 0) {
       const id = m.openGameId || (m.finished ? m.lastGameId || savedGame : null); // משחק פתוח, או הסיכום של המשחק האחרון
-      if (!id) return logout('המשחקים בקוד הזה נוצלו – תודה ששיחקתן! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש');
+      if (!id) return logout(w('המשחקים בקוד הזה נוצלו – תודה ששיחקתן! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש', 'המשחקים בקוד הזה נוצלו – תודה ששיחקתם! 💖 למשחק נוסף אפשר לפנות אלינו לקוד חדש'));
       localStorage.setItem('seker_game', id);
       setGameId(id);
       return setView('game');
@@ -87,6 +89,7 @@ export default function App() {
   if (view === 'login') return <Login onLogin={onLogin} notice={notice} />;
   if (view === 'setup')
     return <Setup me={me} hasOpenGame={!!gameId} onResume={() => setView('game')} onCreated={openGame} onLogout={logout} />;
-  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} onLogout={() => logout('תודה ששיחקתן! 💖 המשחק הסתיים. רוצות לראות שוב את הסיכום? אפשר להיכנס שוב עם אותו קוד')} />;
+  if (view === 'history') return <PastGamesPage onOpen={openGame} onLogout={() => logout('')} />;
+  if (view === 'game') return <Game gameId={gameId} me={me} onExit={backToSetup} onHistory={() => setView('history')} onLogout={() => logout(w('תודה ששיחקתן! 💖 המשחק הסתיים. רוצות לראות שוב את הסיכום? אפשר להיכנס שוב עם אותו קוד', 'תודה ששיחקתם! 💖 המשחק הסתיים. רוצים לראות שוב את הסיכום? אפשר להיכנס שוב עם אותו קוד'))} />;
   return null;
 }

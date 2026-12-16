@@ -83,7 +83,7 @@ export default function PlayersEditor({ players, setPlayers, max = MAX_PLAYERS }
       <div className="su-card-head">
         <div>
           <h2>{w('מי משתתפת?', 'מי משתתף?')}</h2>
-          <p>כל אחת מקבלת מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותה לבד כשהיא מתקשרת. משחק משפחתי? לוחצים על <b className="g-hint f">נ</b> כדי להחליף ל-<b className="g-hint m">ז</b> – והמשחק וה-AI ידברו אליו בלשון זכר.</p>
+          <p>{w('כל אחת מקבלת מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותה לבד כשהיא מתקשרת.', 'כל אחד מקבל מספר. הטלפון לא חובה, אבל איתו המערכת מזהה אותו לבד כשהוא מתקשר.')} משחק משפחתי? לוחצים על <b className="g-hint f">נ</b> כדי להחליף ל-<b className="g-hint m">ז</b> – והמשחק וה-AI ידברו אליו בלשון זכר.</p>
         </div>
         <span className="su-count">
           {named} / {max}

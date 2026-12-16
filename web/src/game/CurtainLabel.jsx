@@ -17,7 +17,7 @@ function WinnersCountdown({ soundOn }) {
   }, [n]);
   return (
     <div className="cd-wrap">
-      <div className="cd-title">🥁 ועכשיו – למנצחות!</div>
+      <div className="cd-title">🥁 {w('ועכשיו – למנצחות!', 'ועכשיו – למנצחים!')}</div>
       <div className="cd-num" key={n}>
         {n > COUNTDOWN_FROM ? '🏆' : n > 0 ? n : '🎉'}
       </div>

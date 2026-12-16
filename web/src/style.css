@@ -1015,3 +1015,21 @@ input[type=range] { accent-color: var(--c1); }
 .caption-slot { position: absolute; left: 0; right: 0; bottom: 46px; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
 .fun-caption.float { margin: 0; font-size: clamp(2.2rem, 3.6vw, 3.6rem); padding: 10px 34px; border-width: 4px; border-radius: 22px; line-height: 1.15; box-shadow: 0 10px 0 var(--edge); }
 .fun-caption.float.results { display: inline-block; margin: 0; font-size: clamp(2.2rem, 3.6vw, 3.6rem); }
+.dr-removed { margin-top: 12px; padding: 10px 12px; border: 2px dashed var(--edge); border-radius: 12px; display: grid; gap: 6px; }
+.dr-removed-row { display: flex; align-items: center; gap: 10px; opacity: .85; }
+.dr-removed-row .num { font-weight: 900; min-width: 24px; text-align: center; }
+.dr-removed-row .btn { margin-inline-start: auto; }
+
+/* משחקים קודמים – צפייה חוזרת בסיכום */
+.past-games { display: grid; gap: 8px; }
+.past-game {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; text-align: right; cursor: pointer;
+  background: var(--surface); border: 2.5px solid var(--edge); border-radius: 14px; padding: 10px 16px; font: inherit; color: var(--text);
+}
+.past-game:hover { border-color: var(--c1); }
+.past-game small { grid-column: 1; color: var(--muted, #777); }
+.past-game .go { grid-row: 1 / span 2; grid-column: 2; font-weight: 800; color: var(--c1); }
+.su-past { max-width: 980px; margin: 0 auto 18px; padding: 0 16px; }
+.past-page h2 { margin: 0 0 4px; }
+.past-page .past-games { margin-top: 12px; max-height: 50vh; overflow: auto; }
+.su-past .past-games { max-height: 46vh; overflow: auto; padding: 2px; }

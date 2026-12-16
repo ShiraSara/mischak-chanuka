@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS banks (     -- מאגרי שאלות (סולידי / 
   icon TEXT,
   sort INTEGER DEFAULT 0,
   active INTEGER DEFAULT 1,
-  male INTEGER DEFAULT 0          -- מאגר למשפחות: מסכי הלקוחה בלשון זכר
+  male INTEGER DEFAULT 0,         -- מאגר למשפחות: מסכי הלקוחה בלשון זכר
+  mix INTEGER DEFAULT 0 -- ערבוב בין הנושאים
 );
 CREATE TABLE IF NOT EXISTS bank (      -- השאלות במאגרים
   id INTEGER PRIMARY KEY AUTOINCREMENT,

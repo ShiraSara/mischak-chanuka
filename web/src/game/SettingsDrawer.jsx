@@ -30,7 +30,7 @@ function Chips({ value, options, onChange }) {
 }
 
 // פאנל צדדי לשינוי הגדרות באמצע המשחק – כל שינוי נכנס לתוקף מיד
-export default function SettingsDrawer({ game, players = [], soundOn, onToggleSound, onChange, onPlayer, onClose }) {
+export default function SettingsDrawer({ game, players = [], removed = [], soundOn, onToggleSound, onChange, onPlayer, onClose }) {
   const s = game.settings;
   const [saving, setSaving] = useState(false);
   const set = async (patch) => {
@@ -63,7 +63,7 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
         </div>
 
         <h3 className="drawer-sec">👥 {w('משתתפות', 'משתתפים')}</h3>
-        <PlayersSection players={players} max={game.maxPlayers || 15} live={game.phase !== 'lobby'} onPlayer={onPlayer} />
+        <PlayersSection players={players} removed={removed} max={game.maxPlayers || 15} live={game.phase !== 'lobby'} onPlayer={onPlayer} />
 
         <h3 className="drawer-sec">🎮 המשחק</h3>
         <div className="su-set">
@@ -101,7 +101,7 @@ export default function SettingsDrawer({ game, players = [], soundOn, onToggleSo
 }
 
 // שינוי שמות וטלפונים, החלפה, הסרה והוספת משתתפות – גם אחרי שהמשחק התחיל
-function PlayersSection({ players, max, live, onPlayer }) {
+function PlayersSection({ players, removed = [], max, live, onPlayer }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('f');
@@ -173,8 +173,22 @@ function PlayersSection({ players, max, live, onPlayer }) {
         </div>
       )}
       {msg && <p className="muted">{msg}</p>}
+      {removed.length > 0 && (
+        <div className="dr-removed">
+          <b>{w('🙈 הוסרו מהמשחק', '🙈 הוסרו מהמשחק')}</b>
+          {removed.map((p) => (
+            <div className="dr-removed-row" key={p.num}>
+              <span className="num">{p.num}</span>
+              <span>{p.name}</span>
+              <button className="btn small" disabled={full} onClick={() => onPlayer('restore_player', { num: p.num })}>
+                ↩ {p.gender === 'm' ? 'להחזיר אותו' : 'להחזיר אותה'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <p className="muted dr-note">
-        {players.length} מתוך {max} · שם וטלפון משתנים כשיוצאים מהשדה. {w('להחלפת משתתפת – כותבים שם וטלפון חדשים באותה שורה. הסרה מוחקת את ההצבעות והנקודות שלה, והמספרים של האחרות לא משתנים.', 'להחלפת משתתף – כותבים שם וטלפון חדשים באותה שורה. הסרה מוחקת את ההצבעות והנקודות שלו, והמספרים של האחרים לא משתנים.')}
+        {players.length} מתוך {max} · שם וטלפון משתנים כשיוצאים מהשדה. {w('להחלפת משתתפת – כותבים שם וטלפון חדשים באותה שורה. הסרה מסתירה אותה מהמשחק (הנקודות שלה נשמרות, ואפשר להחזיר אותה למטה), והמספרים של האחרות לא משתנים.', 'להחלפת משתתף – כותבים שם וטלפון חדשים באותה שורה. הסרה מסתירה אותו מהמשחק (הנקודות שלו נשמרות, ואפשר להחזיר אותו למטה), והמספרים של האחרים לא משתנים.')}
       </p>
     </div>
   );

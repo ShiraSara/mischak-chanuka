@@ -256,6 +256,7 @@ async function loadPlayers(env, gameId) {
   // משתתפת שהוסרה לא מופיעה – אבל המספר שלה נשמר (allNums), כדי שמספרי התשובות לא יזוזו
   const live = results.filter((p) => !p.removed);
   live.allNums = results.map((p) => p.num);
+  live.gone = results.filter((p) => p.removed); // הוסרו – אפשר להחזיר אותן
   return live;
 }
 
@@ -362,6 +363,7 @@ async function gameState(env, g) {
       connected: !!p.last_seen && now() - p.last_seen < CONNECTED_MS,
       voted: voted.has(p.num),
     })),
+    removedPlayers: (players.gone || []).map((p) => ({ num: p.num, name: p.name, gender: p.gender === 'm' ? 'm' : 'f' })),
     question: q
       ? {
           text: q.text,
@@ -616,13 +618,22 @@ async function gameAction(env, g, action, payload = {}) {
       await env.DB.prepare('UPDATE players SET phone = ?, last_seen = NULL WHERE game_id = ? AND num = ?').bind(phone || null, g.id, Number(payload.num)).run();
       break;
     }
-    // הסרת משתתפת באמצע המשחק: ההצבעות והנקודות שלה נמחקות, המספרים של האחרות לא זזים
+    // הסרת משתתפת באמצע המשחק: נעלמת מהמסך ומהשאלות הבאות, והמספרים של האחרות לא זזים.
+    // שום דבר לא נמחק (הצבעות, נקודות, טלפון) – כדי שאפשר יהיה להחזיר אותה אם הוסרה בטעות
     case 'remove_player': {
+      await env.DB.prepare('UPDATE players SET removed = 1, last_seen = NULL WHERE game_id = ? AND num = ?').bind(g.id, Number(payload.num)).run();
+      break;
+    }
+    // החזרת משתתפת שהוסרה – עם כל הנקודות שלה. אם הטלפון שלה כבר שייך למשתתפת אחרת – בלי טלפון
+    case 'restore_player': {
       const num = Number(payload.num);
-      await env.DB.batch([
-        env.DB.prepare('UPDATE players SET removed = 1, phone = NULL, last_seen = NULL WHERE game_id = ? AND num = ?').bind(g.id, num),
-        env.DB.prepare('DELETE FROM votes WHERE game_id = ? AND num = ?').bind(g.id, num),
-      ]);
+      const list = await loadPlayers(env, g.id);
+      const p = list.gone.find((x) => x.num === num);
+      if (!p) return 'המשתתפת לא נמצאה';
+      const code = await env.DB.prepare('SELECT max_players FROM codes WHERE code = ?').bind(g.code).first();
+      if (list.length >= maxPlayersOf(code)) return `אפשר עד ${maxPlayersOf(code)} משתתפות במשחק`;
+      const clash = p.phone && list.some((x) => x.phone === p.phone);
+      await env.DB.prepare(`UPDATE players SET removed = 0${clash ? ', phone = NULL' : ''} WHERE game_id = ? AND num = ?`).bind(g.id, num).run();
       break;
     }
     // הוספת משתתפת באמצע המשחק (מקבלת את המספר הבא; משתתפת בשאלות שמתחילות מעכשיו)
@@ -854,8 +865,10 @@ export default {
         // קוד שנגמר: רק צפייה במסכי הסיום של המשחק האחרון (בלי פעולות)
         const done = await codeFinished(env, c);
         if (done) {
+          // אפשר לצפות בסיכום של כל משחק שהיה בקוד (הבדיקה שהמשחק שייך לקוד – בנתיב המשחק)
           const gm = path.match(/^\/api\/games\/(\d+)(\/profiles)?$/);
-          const viewing = (path === '/api/me' && method === 'GET') || (gm && Number(gm[1]) === done.gameId && (gm[2] ? method === 'POST' : method === 'GET'));
+          const viewing =
+            (method === 'GET' && (path === '/api/me' || path === '/api/games')) || (gm && (gm[2] ? method === 'POST' : method === 'GET'));
           if (!viewing) return err('המשחק הסתיים – אפשר רק לצפות בסיכום', 403);
           c.finished = true;
           c.lastGameId = done.gameId;
@@ -935,7 +948,7 @@ async function hostRoutes(req, env, path, method, c, ctx) {
 
   // המאגרים שאפשר לבחור מהם (וגם "השאלות שלי" אם שמרה)
   if (path === '/api/banks' && method === 'GET') {
-    const banks = (await hostBanks(env, c)).map(({ id, name, description, icon, count, male }) => ({ id, name, description, icon, count, male: !!male }));
+    const banks = (await hostBanks(env, c)).map(({ id, name, description, icon, count, male, mix }) => ({ id, name, description, icon, count, male: !!male, mix: !!mix }));
     const mine = c.questions ? JSON.parse(c.questions) : null;
     if (mine?.length) banks.unshift({ id: 'mine', name: 'השאלות שלי', description: 'הרשימה ששמרת', icon: '💾', count: mine.length });
     return json({ banks });
@@ -962,6 +975,24 @@ async function hostRoutes(req, env, path, method, c, ctx) {
     }
   }
 
+  // המשחקים שהסתיימו בקוד – כדי לצפות שוב בסיכום של כל אחד מהם
+  if (path === '/api/games' && method === 'GET') {
+    const { results } = await env.DB.prepare(
+      `SELECT g.id, g.created_at, g.updated_at, g.settings, (SELECT COUNT(*) FROM players p WHERE p.game_id = g.id AND COALESCE(p.removed, 0) = 0) AS players
+       FROM games g WHERE g.code = ? AND g.status = 'ended' ORDER BY g.id DESC LIMIT 50`
+    )
+      .bind(c.code)
+      .all();
+    return json({
+      games: results.map((r) => {
+        let st = {};
+        try {
+          st = JSON.parse(r.settings || '{}');
+        } catch {}
+        return { id: r.id, createdAt: r.created_at, endedAt: r.updated_at, title: st.title || '', players: r.players };
+      }),
+    });
+  }
   if (path === '/api/games' && method === 'POST') {
     if (c.max_games && c.games_used >= c.max_games) return err('נוצל מספר המשחקים בקוד הזה', 403);
     const b = await body(req);
@@ -1254,6 +1285,7 @@ async function adminRoutes(req, env, path, method) {
           if (k in b) (sets.push(`${k} = ?`), vals.push(String(b[k] || '').slice(0, max)));
         if ('active' in b) (sets.push('active = ?'), vals.push(b.active ? 1 : 0));
         if ('male' in b) (sets.push('male = ?'), vals.push(b.male ? 1 : 0));
+        if ('mix' in b) (sets.push('mix = ?'), vals.push(b.mix ? 1 : 0));
         if ('sort' in b) (sets.push('sort = ?'), vals.push(Number(b.sort) || 0));
         if (!sets.length) return err('אין שינויים');
         await env.DB.prepare(`UPDATE banks SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id).run();

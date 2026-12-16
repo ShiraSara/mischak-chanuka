@@ -8,8 +8,8 @@ import { FEATURES } from '../lib/features.js';
 const CONFIRM = {
   end: 'לסיים את המשחק?',
   restart_question: 'למחוק את כל ההצבעות לשאלה הזו?',
-  setup: 'לחזור למסך ההכנה? המשחק יישאר פתוח עד שתיצרי משחק חדש.',
-  finish: 'לצאת? אחרי היציאה אי אפשר לחזור למשחק הזה.',
+  setup: 'לחזור למסך ההכנה? המשחק יישאר פתוח עד שייווצר משחק חדש.',
+  finish: 'לצאת? אפשר לחזור לסיכום בכל זמן עם אותו קוד.',
 };
 // זה המשחק האחרון בקוד – אחרי הסיום אי אפשר לחזור אליו או ליצור משחק חדש
 const END_LAST = 'לסיים את המשחק? זה המשחק האחרון בקוד – אחרי הסיום אי אפשר לחזור אליו.';
@@ -57,7 +57,11 @@ export default function Controls({ game, soundOn, audio, onAction, clockOffset }
     ];
   else if (game.phase === 'board')
     main = [B('next', 'השאלה הבאה ←', 'primary big'), B('prev', '→ חזרה לתוצאות'), B('end', 'סיום המשחק', 'danger')];
-  else main = [game.gamesLeft === 0 ? B('finish', 'יציאה 👋', 'primary big') : B('setup', 'משחק חדש', 'primary big')];
+  else
+    main = [
+      game.gamesLeft === 0 ? B('finish', 'יציאה 👋', 'primary big') : B('setup', 'משחק חדש', 'primary big'),
+      game.gamesLeft === 0 && B('history', '📜 כל המשחקים', 'ghost'),
+    ];
 
   // עצירה / המשך בכל רגע (+ ספירה למעבר האוטומטי)
   const live = game.phase !== 'lobby' && game.phase !== 'ended';

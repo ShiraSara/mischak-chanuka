@@ -26,7 +26,7 @@ const sceneOf = (s) => {
   return (p === 'board' ? 'b' : 'q') + s.game.qIndex;
 };
 
-export default function Game({ gameId, me, onExit, onLogout }) {
+export default function Game({ gameId, me, onExit, onLogout, onHistory }) {
   const [state, setState] = useState(null);
   if (state) setMale(!!state.game.settings.male); // גרסה למשפחות – לשון זכר
   const [clockOffset, setClockOffset] = useState(0);
@@ -185,6 +185,7 @@ export default function Game({ gameId, me, onExit, onLogout }) {
     if (soundOn) playSound('unlock'); // הדפדפן מאפשר קול רק אחרי לחיצה
     // הקוד נוצל עד הסוף – יציאה מלאה (מוחקת מהדפדפן את הכניסה)
     if (action === 'finish') return onLogout();
+    if (action === 'history') return onHistory?.();
     if (action === 'setup') {
       return onExit(state.game.phase === 'ended');
     }
@@ -326,6 +327,7 @@ export default function Game({ gameId, me, onExit, onLogout }) {
         <SettingsDrawer
           game={state.game}
           players={state.players}
+          removed={state.removedPlayers || []}
           onPlayer={async (action, payload) => {
             try {
               setState(await api(`/api/games/${gameId}/action`, { method: 'POST', body: { action, ...payload } }));

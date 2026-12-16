@@ -478,6 +478,9 @@ export default function BankPanel({ pw }) {
                   <button className={`btn small ${bank.male ? 'on' : ''}`} title="המסכים במשחק ייכתבו בלשון זכר (משתתפים, כולם...)" onClick={() => patchBank({ male: !bank.male })}>
                     {bank.male ? '👨‍👩‍👧 לשון זכר ✓' : '👨‍👩‍👧 לשון זכר'}
                   </button>
+                  <button className={`btn small ${bank.mix ? 'on' : ''}`} title="השאלות מכל הנושאים מעורבבות יחד (הלקוחה יכולה לשנות בהגדרות)" onClick={() => patchBank({ mix: !bank.mix })}>
+                    {bank.mix ? '🎲 ערבוב נושאים ✓' : '🎲 ערבוב נושאים'}
+                  </button>
                   <button className="btn small" onClick={duplicateBank}>
                     📑 שכפול
                   </button>

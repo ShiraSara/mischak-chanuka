@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, setToken } from '../lib/api.js';
 import { BRAND } from '../lib/theme.js';
 import Wave from '../lib/Wave.jsx';
+import { w } from '../lib/words.js';
 
 export default function Login({ onLogin, notice }) {
   const [code, setCode] = useState('');
@@ -30,7 +31,7 @@ export default function Login({ onLogin, notice }) {
         <h1 className="brand" style={{ marginTop: 18 }}>{BRAND}</h1>
         <Wave />
         {notice && <div className="login-notice">{notice}</div>}
-        <p className="sub">הקישי את הקוד שקיבלת כדי להתחיל</p>
+        <p className="sub">{w('הקישי את הקוד שקיבלת כדי להתחיל', 'הקישו את הקוד שקיבלתם כדי להתחיל')}</p>
         <form onSubmit={submit}>
           <input
             type="text"
@@ -42,7 +43,7 @@ export default function Login({ onLogin, notice }) {
           />
           <p className="error">{error}</p>
           <button className="btn primary big" style={{ width: '100%' }} disabled={busy}>
-            יאללה, נכנסות! 🎉
+            {w('יאללה, נכנסות! 🎉', 'יאללה, נכנסים! 🎉')}
           </button>
         </form>
       </div>

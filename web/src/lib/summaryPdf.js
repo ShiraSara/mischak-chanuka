@@ -1,3 +1,4 @@
+import { w } from './words.js';
 // סיכום המשחק כקובץ PDF: נפתח חלון ההדפסה של הדפדפן – בוחרים "שמירה כ-PDF"
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -53,13 +54,13 @@ export function printSummary(state, profiles = null) {
   .card p { margin: 6px 0 0; line-height: 1.45; }
 </style></head><body>
   <h1>🏆 ALL IN – סיכום המשחק</h1>
-  <div class="sub">${title ? esc(title) + ' · ' : ''}${date} · ${ranking.length} משתתפות · ${(state.summary || []).length} שאלות</div>
-  ${winners.length ? `<div class="win">👑 ${winners.length > 1 ? 'המנצחות' : 'המנצחת'}: <b>${esc(winners.map((w) => w.name).join(' & '))}</b> · ${top} נקודות${fastest ? ` &nbsp;·&nbsp; ⚡ הכי מהירה: ${esc(fastest.name)}` : ''}</div>` : ''}
+  <div class="sub">${title ? esc(title) + ' · ' : ''}${date} · ${ranking.length} ${w('משתתפות', 'משתתפים')} · ${(state.summary || []).length} שאלות</div>
+  ${winners.length ? `<div class="win">👑 ${winners.length > 1 ? w('המנצחות', 'המנצחים') : winners[0].gender === 'm' ? 'המנצח' : 'המנצחת'}: <b>${esc(winners.map((w) => w.name).join(' & '))}</b> · ${top} נקודות${fastest ? ` &nbsp;·&nbsp; ⚡ ${fastest.gender === 'm' ? 'הכי מהיר' : 'הכי מהירה'}: ${esc(fastest.name)}` : ''}</div>` : ''}
   <h2>הדירוג</h2>
-  <table><tr><th>מקום</th><th>שם</th><th>נקודות</th><th>הצביעה כמו הרוב</th><th>זמן ממוצע (שניות)</th></tr>${rows}</table>
+  <table><tr><th>מקום</th><th>שם</th><th>נקודות</th><th>${w('הצביעה כמו הרוב', 'הצביע כמו הרוב')}</th><th>זמן ממוצע (שניות)</th></tr>${rows}</table>
   <h2>מי ניצחה בכל שאלה</h2>
   <table><tr><th>#</th><th>שאלה</th><th>הזוכה</th><th>כל התוצאות</th></tr>${qs}</table>
-  ${cards ? `<h2>✨ אז מה למדתי עלייך?</h2><div class="cards">${cards}</div>` : ''}
+  ${cards ? `<h2>✨ ${w('אז מה למדתי עלייך?', 'אז מה למדתי עליך?')}</h2><div class="cards">${cards}</div>` : ''}
 </body></html>`;
 
   // מדפיסים מתוך מסגרת נסתרת – בלי חלון קופץ
